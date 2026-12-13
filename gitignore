@@ -1,0 +1,14 @@
+# 실행하며 생기는 파일 — 저장소에 올리지 않는다
+__pycache__/
+*.pyc
+*.pyo
+_data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.venv/
+.env
+.DS_Store
+*.zip
