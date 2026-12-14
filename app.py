@@ -1110,7 +1110,9 @@ def footer_links_save():
 #   ② 없으면 bundle_source.py 에 담아 둔 사본(base64(zlib))으로 담는다.
 BUNDLE_NAME = "plan-studio.zip"
 BUNDLE_PAGE = "index.html"
-BUNDLE_FILES = (BUNDLE_PAGE, "app.py", "dev_app_list.py")
+# bundle_source.py 도 상자에 넣는다. 그래야 이 .zip 으로 새로 만든 사본도 자기 설치 파일을
+# 다시 만들어 다른 사람에게 내려 줄 수 있다(사본의 실행 폴더에는 페이지가 없다).
+BUNDLE_FILES = (BUNDLE_PAGE, "app.py", "dev_app_list.py", "bundle_source.py")
 BUNDLE_DIRS = ()
 BUNDLE_SKIP_DIRS = ("__pycache__", "tests", "test", "_data")
 BUNDLE_SKIP_EXT = (

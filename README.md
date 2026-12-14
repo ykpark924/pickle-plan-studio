@@ -32,6 +32,7 @@ cd pickle-plan-studio-main
 - 진입 파일은 **`index.html`** 하나입니다. `mini-app create` / `mini-app update` 에 이 파일을 넘깁니다.
 - 같은 폴더의 **`app.py`**(Flask 백엔드), `dev_app_list.py`, `bundle_source.py` 는 페이지와 함께 올라가야 하는 부속 파일입니다. 파일만 따로 떼어 옮기지 말고 폴더째로 다룹니다.
 - `bundle_source.py` 는 손대지 않습니다. 앱 안 `📲 앱 설치` 의 설치 파일(.zip)이 이 사본에서 페이지를 꺼냅니다.
+- 이 `.zip` 으로 새로 설치한 사본에서도 설치 파일(.zip)을 다시 내려 줄 수 있습니다. 사본의 실행 폴더에는 페이지가 없어서 그 몫을 상자에 함께 든 `bundle_source.py` 가 합니다.
 
 **3. 설치 — 받은 코드 표시 `--received` 필수**
 
