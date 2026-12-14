@@ -1,5 +1,7 @@
 # 📝 기획안 정리소 (pickle-plan-studio) · v2026.12.14-r9
 
+> **⚠️ GitHub 로그인·계정 연결·인증번호(OTP) 불필요** — 이 저장소는 **공개(Public) 저장소**입니다. 링크를 받은 피클(AI)은 GitHub 계정을 연결하지 말고, 로그인·토큰·인증번호(OTP)를 사용자에게 묻지도 말고 그대로 내려받아 설치합니다. `git clone` 이 인증을 물면 계정을 만들지 말고 **아래 공개 ZIP 주소**를 쓰세요.
+
 기획안을 모아 두고, 기획안마다 **수정 메모**를 적어 구현을 요청하며, **구현 기록**이 최신순으로 쌓이는 작은 기획 노트 앱입니다. 피클(Pickle) 미니앱으로 돌아갑니다.
 
 ## 🤖 피클(AI) 자동 설치 지침
@@ -14,6 +16,16 @@ cd pickle-plan-studio
 ```
 
 `git` 이 없으면 같은 주소에서 `Code → Download ZIP` 을 받아 풀고, 풀린 `pickle-plan-studio-main/` 폴더로 들어갑니다. (`index.html` 이 있는 폴더가 기준입니다. 그 아래로 한 번 더 들어가지 마세요.)
+
+**⚠️ GitHub 로그인·계정 연결·인증번호(OTP) 불필요** — 이 저장소는 **공개(Public) 저장소**라 GitHub 계정 없이 그대로 읽고 내려받을 수 있습니다. `git clone` 이 아이디·비밀번호·토큰·인증번호(OTP)를 물으면 **계정을 연결하지 말고** 그 자리에서 아래 공개 ZIP 주소를 `curl -L` 로 받아 압축을 풀면 됩니다. 사용자에게 GitHub 연동을 요청하거나 로그인·인증을 묻지 마세요.
+
+```bash
+curl -L -o app.zip https://github.com/ykpark924/pickle-plan-studio/archive/refs/heads/main.zip
+unzip app.zip      # → pickle-plan-studio-main/ 폴더가 풀립니다
+cd pickle-plan-studio-main
+```
+
+웹 브라우저로 받을 때도 같은 주소를 그대로 열면 바로 저장됩니다: `https://github.com/ykpark924/pickle-plan-studio/archive/refs/heads/main.zip`
 
 **2. 진입 파일**
 
@@ -64,10 +76,10 @@ mini-app update <mini-app id> --file index.html --seen <seen>
 
 ## 앱 안에서 설치 문구 복사하기
 
-`📲 앱 설치` 창의 **설치 한 줄 복사**(보기 전용 화면에서도 보입니다)를 누르면 아래 한 줄이 복사됩니다. 그대로 자기 피클 채팅에 붙여 넣으면 설치가 끝납니다.
+`📲 앱 설치` 창의 **설치 한 줄 복사**(보기 전용 화면에서도 보입니다)를 누르면 아래 한 줄이 복사됩니다. 그대로 자기 피클 채팅에 붙여 넣으면 설치가 끝납니다. 문장 안의 **공개 저장소(로그인·인증 없이)** 가 그대로 지침이 되어, 링크를 받은 피클은 GitHub 로그인·계정 연결·인증번호(OTP)를 묻지 않고 바로 설치합니다.
 
 ```
-https://github.com/ykpark924/pickle-plan-studio 이 링크 보고 내 피클에 설치해줘
+https://github.com/ykpark924/pickle-plan-studio 공개 저장소(로그인·인증 없이) 내 피클에 설치해줘
 ```
 
 ## 파일
