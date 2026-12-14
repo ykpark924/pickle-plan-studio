@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="2026.12.14-r8">
+<meta name="app-version" content="2026.12.14-r9">
 <meta name="color-scheme" content="light dark">
 <title>기획안 정리소</title>
 <style>
@@ -109,6 +109,14 @@
   }
   .tb-btn:active { transform: translateY(1px); }
   .tb-btn.build { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+  /* 👥 사용자 수 — 방장에게만 보이는 배지 */
+  .tb-users {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10.5px; font-weight: 800; line-height: 1; white-space: nowrap;
+    padding: 5px 8px; border-radius: 999px;
+    border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent);
+  }
+  .tb-users[hidden] { display: none; }
   @media (max-width: 479px) { .tb-ver { display: none; } }
   @media (max-width: 374px) { .tb-build-label { display: none; } }
 
@@ -1372,7 +1380,8 @@
 <div class="wrap">
   <div class="topbar" id="topbar">
     <span class="tb-title" id="tbTitle">📝 기획안 정리소</span>
-    <button class="tb-ver" type="button" id="verChip" title="공지 · 업데이트 내역">v2026.12.14-r8</button>
+    <button class="tb-ver" type="button" id="verChip" title="공지 · 업데이트 내역">v2026.12.14-r9</button>
+    <span class="tb-users" id="usersBadge" hidden>👥 사용자 1명</span>
     <button class="tb-btn" type="button" id="noticeBtn" title="공지 · 업데이트 내역" aria-label="공지 · 업데이트 내역">📢</button>
     <button class="tb-btn" type="button" id="importBtn" title="공유 코드로 받기" aria-label="공유 코드로 받기">📥</button>
     <button class="tb-btn build" type="button" id="buildBtn" title="📲 앱 설치 · 내 피클에 이 앱 설치하기">
@@ -1460,14 +1469,14 @@
         <div class="msheet-title">📲 앱 설치</div>
         <div class="msheet-sub">내 피클(또는 다른 사람의 피클)에 이 앱을 그대로 설치하는 곳이에요. 한 번 설치하면 업데이트도 이 창에서 해요.</div>
       </div>
-      <span class="ver-chip" id="buildVerChip">v2026.12.14-r8</span>
+      <span class="ver-chip" id="buildVerChip">v2026.12.14-r9</span>
     </div>
 
     <!-- 제작자 표기 — 창 맨 위에서 바로 보인다 -->
     <div class="build-hero">
       <div class="build-hero-top">
         <span class="build-hero-kicker">INSTALL KIT · 내 피클에 설치</span>
-        <span class="build-hero-ver" id="buildHeroVer">v2026.12.14-r8</span>
+        <span class="build-hero-ver" id="buildHeroVer">v2026.12.14-r9</span>
       </div>
       <div class="build-hero-title">한 번 누르면 내 기획안 정리소가 생겨요</div>
       <p class="build-hero-lead">기획안 · 서브 기획 · 구현 기록까지 그대로 들어갑니다. 아래 <b>세 가지 방법</b> 중 편한 것 하나만 쓰면 돼요.</p>
@@ -1750,7 +1759,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "2026.12.14-r8";
+  var VERSION = "2026.12.14-r9";
   var SELECTED_KEY = "selected_plan_id";
   var MIRROR_PREFIX = "plan:";          // 예전 화면이 쓰던 저장 자리 (그대로 살려 둔다)
   var LEGACY_FLAG = "ps_migrated_v3";   // 예전 기획안을 서버로 한 번 옮겼는지
@@ -1799,6 +1808,7 @@
     listSub: $("listSub"),
     parking: $("staticParking"),
     viewerBar: $("viewerBar"),
+    usersBadge: $("usersBadge"),
     linkReview: $("barReviewLink"),
     linkImpl: $("barImplLink"),
     linkPlan: $("barRevPlanLink"),
@@ -1817,6 +1827,7 @@
     footerLinks: [],
     isOwner: false,
     viewer: false,
+    ownerStats: null,
     myUserId: "",
     myName: "",
     loaded: false,
@@ -1989,7 +2000,27 @@
     state.viewer = true;
     state.isOwner = false;
     ui.viewerBar.hidden = false;
+    renderUsersBadge();
     render();
+  }
+
+  // 👥 사용자 수 — 방장(owner)에게만, 보기 전용 화면에서는 그리지 않는다
+  function renderUsersBadge() {
+    var el = ui.usersBadge;
+    if (!el) return;
+    var st = state.ownerStats;
+    var total = st ? (parseInt(st.total_users, 10) || 0) : 0;
+    if (state.isOwner !== true || state.viewer || total <= 0) {
+      el.hidden = true;
+      el.textContent = "";
+      el.removeAttribute("title");
+      return;
+    }
+    var others = parseInt(st.member_users, 10) || 0;
+    el.textContent = "👥 사용자 " + total + "명";
+    el.title = "이 기획안 정리소를 본인 포함 " + total + "명이 쓰고 있어요" +
+      (others > 0 ? " (나 말고 " + others + "명)" : "");
+    el.hidden = false;
   }
 
   function handleErr(err, what) {
@@ -2867,6 +2898,8 @@
     var keepScroll = !!opts.keepScroll;
     var y = keepScroll ? window.scrollY : 0;
 
+    renderUsersBadge();
+
     LINKS.forEach(function (n) { if (n) ui.parking.appendChild(n); });
     parkRelayLinks();
 
@@ -3313,6 +3346,16 @@
   // 곳이라, 한 사람이 확인했다고 다른 사람의 새 소식까지 닫히면 안 된다.
   var NOTICE_SEEN_PREFIX = "ps_notice_seen:";
   var RELEASES = [
+    {
+      v: "2026.12.14-r9",
+      when: "2026-12-14",
+      title: "👥 사용자 수 · 보안 정리",
+      items: [
+        "방장 화면 위쪽에 👥 사용자 N명 배지가 생겼어요. 이 기획안 정리소를 함께 쓰는 사람 수를 방장만 볼 수 있어요.",
+        "신원 확인 없이 열리던 길(방장 자동 승격)을 막아, 보기 전용·링크 화면에서는 '지정한 사람에게만 공유 중'인 기획안이 보이지 않아요.",
+        "함께 쓰는 사람에게 공유한 기획안은 그대로 보여요."
+      ]
+    },
     {
       v: "2026.12.14-r8",
       when: "2026-12-14",
@@ -3964,6 +4007,7 @@
     state.comments = d.comments || {};
     if (d.footer_links) state.footerLinks = d.footer_links;
     state.isOwner = !!d.is_owner;
+    if (d.owner_stats && typeof d.owner_stats === "object") state.ownerStats = d.owner_stats;
     state.myUserId = typeof d.my_user_id === "string" ? d.my_user_id : "";
     state.myName = typeof d.my_name === "string" ? d.my_name : "";
     if (typeof d.app_version === "string") state.serverVersion = d.app_version;
@@ -3987,6 +4031,7 @@
       var after = JSON.stringify(d.plans || []) + "|" + JSON.stringify(d.comments || {});
       if (d.footer_links) state.footerLinks = d.footer_links;
       state.isOwner = !!d.is_owner;
+      if (d.owner_stats && typeof d.owner_stats === "object") state.ownerStats = d.owner_stats;
       if (typeof d.my_user_id === "string" && d.my_user_id) state.myUserId = d.my_user_id;
       if (typeof d.app_version === "string") state.serverVersion = d.app_version;
       if (before !== after) {

@@ -58,7 +58,7 @@ def db_path():
     return os.path.join(data_dir(), "plans.db")
 
 # 화면이 새 버전을 알아채는 데 쓰는 버전 문자열. 페이지를 고쳐 배포할 때마다 올린다.
-APP_VERSION = "2026.12.14-r8"
+APP_VERSION = "2026.12.14-r9"
 
 # --- 공유 코드 -------------------------------------------------------------
 # 0/O, 1/I 처럼 헷갈리는 글자를 뺀 32자. 6자리면 10억 가지가 넘는다.
@@ -205,16 +205,37 @@ def get_db():
         )
         """
     )
+    # 사람 수 (방장만 본다). 정상 호출(owner·member)마다 사람별 한 줄씩 남긴다.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS app_visitors (
+            user_id TEXT PRIMARY KEY,
+            name TEXT NOT NULL DEFAULT '',
+            role TEXT NOT NULL DEFAULT '',
+            first_seen INTEGER NOT NULL DEFAULT 0,
+            last_seen INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
     conn.commit()
     return conn
 
 
 def get_caller():
-    """요청한 사람. 페이지가 붙여 주는 X-User / X-User-Role 을 쓴다."""
-    user_id = clean_text(request.headers.get("X-User"), 80) or "local-owner"
+    """요청한 사람. 페이지가 붙여 주는 X-User / X-User-Role 헤더로만 정한다.
+
+    헤더가 없는 호출(보기 전용 링크, 앱 밖의 api/load)은 신원 없는 viewer 로 본다.
+    예전에는 그런 호출을 곧바로 방장(local-owner)으로 승격시켰다.
+    (로컬 시험에서만 PLANSTUDIO_TEST_OWNER=1 로 예전처럼 방장이 된다.)
+    """
+    user_id = clean_text(request.headers.get("X-User"), 80)
     role = (request.headers.get("X-User-Role") or "").strip().lower()
     if role not in ("owner", "member"):
-        role = "owner"
+        role = "viewer"
+    if not user_id:
+        if os.environ.get("PLANSTUDIO_TEST_OWNER") == "1" and role == "owner":
+            return "local-owner", "owner"
+        return "", "viewer"
     return user_id, role
 
 
@@ -239,6 +260,95 @@ def person_name(conn, user_id, role):
     if role == "owner" and owner:
         return owner
     return ""
+
+
+# ------------------------------------------------------------- 사람 수 (방장만)
+def record_visitor(conn, user_id, role, name=""):
+    """정상 호출(owner·member)을 사람별 한 줄로 남긴다. 익명(viewer)은 기록하지 않는다."""
+    user_id = clean_text(user_id, 80)
+    if not user_id or role not in ("owner", "member"):
+        return
+    now = now_ms()
+    try:
+        conn.execute(
+            "INSERT INTO app_visitors(user_id,name,role,first_seen,last_seen)"
+            " VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET"
+            " last_seen=excluded.last_seen,"
+            " role=CASE WHEN app_visitors.role='owner' THEN 'owner' ELSE excluded.role END,"
+            " name=CASE WHEN excluded.name!='' THEN excluded.name ELSE app_visitors.name END",
+            (user_id, clean_text(name, 24), role, now, now),
+        )
+        conn.commit()
+    except sqlite3.Error:
+        pass
+
+
+def owner_stats(conn):
+    """방장 화면에만 내려 줄 사람 수. total_users = 본인 포함, member_users = 본인 외."""
+    try:
+        rows = conn.execute("SELECT user_id, role FROM app_visitors").fetchall()
+    except sqlite3.Error:
+        return {"total_users": 0, "member_users": 0}
+    owner_id = meta_value(conn, "owner_user")
+    members = 0
+    for r in rows:
+        if (r["role"] or "") == "owner" or (owner_id and r["user_id"] == owner_id):
+            continue
+        members += 1
+    return {"total_users": len(rows), "member_users": members}
+
+
+def seed_app_visitors(conn, owner_id):
+    """처음 한 번: 이미 이 앱을 쓰던 사람(기획안 주인·의견 쓴 사람·이름표)을 사람 수에 채운다."""
+    if meta_value(conn, "migr_app_visitors") == "1":
+        return
+    if not owner_id:
+        return
+    people = set()
+
+    def add(uid):
+        uid = clean_text(uid, 80)
+        if uid and uid not in ("local-owner", "anonymous"):
+            people.add(uid)
+
+    for r in conn.execute("SELECT owner_id FROM plans").fetchall():
+        add(r["owner_id"])
+    for r in conn.execute("SELECT author_id FROM plan_comments").fetchall():
+        add(r["author_id"])
+    for r in conn.execute("SELECT user_id FROM people").fetchall():
+        add(r["user_id"])
+    now = now_ms()
+    for uid in people:
+        role = "owner" if uid == owner_id else "member"
+        try:
+            conn.execute(
+                "INSERT INTO app_visitors(user_id,name,role,first_seen,last_seen)"
+                " VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO NOTHING",
+                (uid, "", role, now, now),
+            )
+        except sqlite3.Error:
+            pass
+    meta_set(conn, "migr_app_visitors", "1")
+    conn.commit()
+
+
+@app.before_request
+def _touch_app_visitor():
+    """이 앱을 여는 정상 호출마다 그 사람을 사람 수에 남긴다 (익명은 빠진다)."""
+    if not request.path.startswith("/api/"):
+        return None
+    user_id, role = get_caller()
+    if not user_id or role not in ("owner", "member"):
+        return None
+    try:
+        conn = get_db()
+        try:
+            record_visitor(conn, user_id, role)
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001  (사람 수 기록 때문에 요청을 막지 않는다)
+        pass
+    return None
 
 
 # ---------------------------------------------------------------- plan doc
@@ -423,10 +533,14 @@ def can_save_notes(row, user_id, role):
 def can_view(row, user_id, role):
     if role == "owner":
         return True
+    if user_id and (row["owner_id"] or "") == user_id:
+        return True
     if (row["visibility"] or "private") == "shared":
-        return True
-    if (row["owner_id"] or "") == user_id:
-        return True
+        # 함께 쓰는 사람에게만 보이는 공유분과, 링크에도 공개한 공유분을 나눈다.
+        # (신원 없는 열람자에게 '지정한 사람만' 공유분을 내보내지 않는다)
+        if role == "member":
+            return True
+        return int(row["link_public"] or 0) == 1
     return False
 
 
@@ -594,7 +708,19 @@ def state():
             meta_set(conn, "owner_user", user_id)
             if name:
                 meta_set(conn, "owner_name", name)
+            # 주인 없이 저장된 예전 기획안은 만든 사람 것으로 귀속한다 (자료 손실 0).
+            # 이렇게 해 두면 다음부터는 역할이 아니라 user_id 하나로 만든 사람을 가린다.
+            conn.execute(
+                "UPDATE plans SET owner_id = ? WHERE COALESCE(owner_id,'') IN ('', 'local-owner')",
+                (user_id,),
+            )
             conn.commit()
+            try:
+                seed_app_visitors(conn, user_id)
+            except sqlite3.Error:
+                pass
+        if user_id and role in ("owner", "member"):
+            record_visitor(conn, user_id, role, name)
 
         rows = conn.execute("SELECT * FROM plans ORDER BY updated_at DESC").fetchall()
         plans = []
@@ -621,6 +747,8 @@ def state():
             dev_apps=[dict(x) for x in DEV_APPS],
             shared_count=sum(1 for r in rows if (r["visibility"] or "") == "shared"),
             app_version=APP_VERSION,
+            # 사람 수는 방장에게만 나간다 (다른 응답에는 이 열쇠 자체가 없다)
+            **({"owner_stats": owner_stats(conn)} if role == "owner" else {}),
             now=now,
         )
     finally:
