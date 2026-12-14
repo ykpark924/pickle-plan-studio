@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-version" content="2026.12.14-r7">
 <meta name="color-scheme" content="light dark">
 <title>기획안 정리소</title>
 <style>
@@ -24,6 +25,9 @@
     --ok-soft: #e2f0e7;
     --warn: #97600c;
     --warn-soft: #f9ecd5;
+    --gold: #a9812f;
+    --gold-soft: rgba(169, 129, 47, 0.12);
+    --gold-border: rgba(169, 129, 47, 0.28);
     --shadow: 0 1px 0 rgba(32, 28, 22, 0.04), 0 8px 20px -16px rgba(32, 28, 22, 0.5);
   }
   @media (prefers-color-scheme: dark) {
@@ -45,6 +49,9 @@
       --ok-soft: #16281f;
       --warn: #e5b464;
       --warn-soft: #2b2317;
+      --gold: #e0bd72;
+      --gold-soft: rgba(224, 189, 114, 0.14);
+      --gold-border: rgba(224, 189, 114, 0.3);
       --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 22px -14px rgba(0, 0, 0, 0.9);
     }
   }
@@ -656,6 +663,79 @@
   }
   .ro-empty { font-size: 12px; color: var(--muted); }
 
+  /* 기획 내용 접기/펼치기 */
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    min-width: 0;
+  }
+  .field-row > .field-label {
+    margin-top: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .desc-toggle {
+    flex: none;
+    padding: 2px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.6;
+    cursor: pointer;
+  }
+  .desc-toggle:active { transform: scale(.97); }
+  .desc-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .desc-wrap.folded > .desc-main { display: none; }
+  .desc-wrap:not(.folded) > .desc-summary { display: none; }
+  .desc-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 9px 11px;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+  }
+  .desc-summary:active { transform: scale(.995); }
+  .desc-summary-text {
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .desc-summary-meta {
+    flex: none;
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .desc-summary.empty .desc-summary-text { color: var(--muted); }
+
   .tags {
     display: flex;
     flex-wrap: wrap;
@@ -1007,16 +1087,163 @@
   .build-dl-main span { font-size: 11px; opacity: .82; line-height: 1.35; }
   .build-dl-chip { flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .08); }
   .build-prime, .build-send {
-    display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 12px;
-    border-radius: 11px; font-size: 12.5px; font-weight: 800; text-decoration: none; line-height: 1.3;
+    display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 11px;
+    border-radius: 12px; font-size: 12.5px; font-weight: 800; text-decoration: none; line-height: 1.3;
+    -webkit-tap-highlight-color: transparent;
   }
   .build-prime { background: var(--accent); color: var(--on-accent); }
   .build-send { border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-soft); }
+  .build-prime:active, .build-send:active { opacity: .85; }
+  .build-fast { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .build-fast-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .build-fast-kicker {
+    flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft);
+    color: var(--accent); font-size: 9.5px; font-weight: 900; letter-spacing: -.01em; white-space: nowrap;
+  }
+  .build-fast-note {
+    min-width: 0; font-size: 10px; font-weight: 700; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .build-prime-ico, .build-send-ico {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 10px; font-size: 18px; line-height: 1;
+  }
+  .build-prime-ico { background: rgba(255, 255, 255, .18); }
+  .build-send-ico { background: var(--sunk); }
+  .build-send-body { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+  .build-send-title { font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
+  .build-send-sub { font-size: 10.5px; font-weight: 700; line-height: 1.4; opacity: .78; word-break: keep-all; overflow-wrap: anywhere; }
+  .build-send-chev { flex: 0 0 auto; font-size: 15px; font-weight: 900; opacity: .55; }
   .build-status { min-height: 15px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
   .build-status.ok { color: var(--ok); }
   .build-status.error { color: var(--stamp); }
   .build-steps { margin: 0; padding-left: 18px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
   .build-viewer { font-size: 11.5px; color: var(--warn); background: var(--warn-soft); border-radius: 9px; padding: 8px 10px; line-height: 1.45; }
+
+  /* 창 맨 위 — 제작 표기와 설치 안내 */
+  .build-hero {
+    display: flex; flex-direction: column; gap: 3px; min-width: 0;
+    padding: 11px 12px 12px; border: 1px solid var(--line-strong); border-radius: 14px;
+    background: var(--sunk);
+  }
+  .build-hero-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .build-hero-kicker {
+    flex: 0 1 auto; min-width: 0;
+    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 9.5px; font-weight: 700;
+    letter-spacing: .04em; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .build-hero-ver {
+    flex: 0 0 auto; margin-left: auto; padding: 1px 6px;
+    border: 1px solid var(--gold-border); border-radius: 999px;
+    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 9.5px; font-weight: 700;
+    color: var(--gold);
+  }
+  .build-hero-title {
+    margin: 4px 0 0; font-size: 15px; font-weight: 900; line-height: 1.35; letter-spacing: -.02em;
+    color: var(--ink); word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .build-hero-lead {
+    margin: 5px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted);
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .build-hero-lead b { color: var(--ink); }
+  /* 제작: 원심무형 — 금색 알약으로 창 맨 위에 또렷하게 */
+  .build-maker {
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%; align-self: flex-start;
+    margin-top: 8px; padding: 3px 10px 3px 9px;
+    border: 1px solid var(--gold-border); border-radius: 999px; background: var(--card);
+    color: var(--gold); font-size: 11px; font-weight: 900; letter-spacing: .01em; white-space: nowrap;
+  }
+  .build-maker b { color: var(--ink); font-weight: 900; }
+
+  /* 설치 창의 두 묶음 — ① 이 앱 설치 방법 ② 제작자가 만든 다른 앱 */
+  .build-sec { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 2px; padding-left: 2px; }
+  .build-sec-num {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+    width: 19px; height: 19px; border-radius: 999px;
+    background: linear-gradient(180deg, #f2d391, #d5a244); color: #21160a;
+    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 10.5px; font-weight: 700;
+  }
+  .build-sec-title { flex: 0 0 auto; font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+  .build-sec-note {
+    min-width: 0; font-size: 10px; font-weight: 700; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* GitHub 한 줄 복사 — 주소 한 줄과 복사 버튼만 */
+  .build-cmd {
+    display: flex; flex-direction: column; gap: 6px; min-width: 0;
+    padding: 10px 11px 11px; border: 1px solid var(--line); border-radius: 13px; background: var(--sunk);
+  }
+  .build-cmd-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .build-cmd-kicker {
+    flex: 0 0 auto; padding: 2px 7px; border-radius: 999px; background: var(--gold-soft); color: var(--gold);
+    font-size: 9.5px; font-weight: 900; letter-spacing: -.01em; white-space: nowrap;
+  }
+  .build-cmd-note {
+    min-width: 0; font-size: 10px; font-weight: 700; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .build-cmd-url {
+    display: block; width: 100%; min-width: 0; padding: 8px 9px;
+    border: 1px solid var(--line-strong); border-radius: 9px; background: var(--card); color: var(--ink);
+    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0;
+    text-overflow: ellipsis;
+  }
+  .build-cmd-url:focus { outline: 2px solid var(--gold-border); outline-offset: 1px; }
+  .build-cmd-help { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+  .build-cmd-help b { color: var(--ink); }
+
+  /* 복사 버튼 — 클립보드가 없는 화면에서는 골라 두고 붙여넣게 한다 */
+  .install-copy {
+    appearance: none; width: 100%; min-height: 40px; padding: 8px 10px; border: none; border-radius: 11px;
+    background: var(--accent); color: var(--on-accent);
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+  }
+  .install-copy:active { opacity: .82; }
+  .install-copy.done { background: var(--gold); color: #1a1408; }
+  .build-cmd-head .install-copy.build-cmd-copy {
+    flex: 0 0 auto; width: auto; min-width: 58px; min-height: 30px; margin-left: auto;
+    padding: 4px 12px; border-radius: 999px; font-size: 11px; line-height: 1.2;
+  }
+
+  /* 안드로이드에서 .zip 을 받은 뒤 — 공유창에서 바로 누르면 설치가 안 된다 */
+  .build-android {
+    display: flex; align-items: flex-start; gap: 8px; min-width: 0;
+    padding: 9px 10px; border: 1px dashed var(--gold-border); border-radius: 12px; background: var(--gold-soft);
+  }
+  .build-android-ico { flex: 0 0 auto; font-size: 14px; line-height: 1.35; }
+  .build-android-body {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    font-size: 11px; line-height: 1.5; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .build-android-body b { color: var(--ink); font-weight: 800; }
+
+  /* 제작자가 만든 다른 앱 — 이 파일에 직접 쓴 고정 <a href> 만 앱 안에서 열린다.
+     목록은 tools/sync_dev_app_list.py 가 mini-apps/_shared/dev_app_list.json 으로 다시 쓴다. */
+  .dev-promo { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .dev-promo-item {
+    display: flex; align-items: center; gap: 9px; min-width: 0; padding: 10px 11px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--sunk);
+    color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent;
+  }
+  .dev-promo-item:active { opacity: .85; }
+  .dev-promo-item.is-game {
+    border-color: var(--gold-border);
+    background: linear-gradient(180deg, #f2d391, #d5a244);
+    color: #21160a;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  .dev-promo-ico {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 9px; background: var(--card); font-size: 16px; line-height: 1;
+  }
+  .dev-promo-item.is-game .dev-promo-ico { background: rgba(255, 255, 255, .45); }
+  .dev-promo-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .dev-promo-title { font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+  .dev-promo-sub { font-size: 10.5px; font-weight: 700; line-height: 1.4; opacity: .72; word-break: keep-all; overflow-wrap: anywhere; }
+  .dev-promo-chev { flex: 0 0 auto; margin-left: auto; font-size: 15px; font-weight: 900; opacity: .55; }
 
   /* ---------- 📢 공지 ---------- */
   .notice-body { display: flex; flex-direction: column; gap: 9px; }
@@ -1106,7 +1333,7 @@
 <div class="wrap">
   <div class="topbar" id="topbar">
     <span class="tb-title" id="tbTitle">📝 기획안 정리소</span>
-    <button class="tb-ver" type="button" id="verChip" title="공지 · 업데이트 내역">v2026.12.13-r3</button>
+    <button class="tb-ver" type="button" id="verChip" title="공지 · 업데이트 내역">v2026.12.14-r7</button>
     <button class="tb-btn" type="button" id="noticeBtn" title="공지 · 업데이트 내역" aria-label="공지 · 업데이트 내역">📢</button>
     <button class="tb-btn" type="button" id="importBtn" title="공유 코드로 받기" aria-label="공유 코드로 받기">📥</button>
     <button class="tb-btn build" type="button" id="buildBtn" title="📲 앱 설치 · 내 피클에 이 앱 설치하기">
@@ -1166,6 +1393,7 @@
   <a class="btn primary" id="barRevPlanLink" href="prompt:기획안 정리소에서 선택한 기획안의 추가 수정 사항에 대한 구현 계획을 정리해 주세요.">구현 계획 요청</a>
   <a class="btn" id="barRevLink" href="prompt:기획안 정리소에서 선택한 기획안의 서브 기획 및 추가 수정 사항을 반영해 주세요.">수정 반영</a>
   <a class="btn green" id="barBuildLink" href="prompt:기획안 정리소에서 완료된 기획안으로 미니앱 만들기를 시작해 주세요.">제작 시작</a>
+  <a class="btn green" id="barSharedBuildLink" href="prompt:기획안 정리소에서 선택한 공유 기획안 내용으로 내 피클에서 미니앱 구현하기를 시작해 주세요.">🚀 구현하기</a>
   <a class="btn" id="barShareSendLink" href="prompt:기획안 정리소에서 공유 중인 기획안을 내 피클 연락처로 보내 줘.">📨 피클 연락처로 보내기</a>
 </div>
 
@@ -1178,10 +1406,65 @@
         <div class="msheet-title">📲 앱 설치</div>
         <div class="msheet-sub">내 피클(또는 다른 사람의 피클)에 이 앱을 그대로 설치하는 곳이에요. 한 번 설치하면 업데이트도 이 창에서 해요.</div>
       </div>
-      <span class="ver-chip" id="buildVerChip">v2026.12.13-r3</span>
+      <span class="ver-chip" id="buildVerChip">v2026.12.14-r7</span>
     </div>
 
-    <a class="build-dl" id="buildDownload" href="#" role="button" data-state="idle">
+    <!-- 제작자 표기 — 창 맨 위에서 바로 보인다 -->
+    <div class="build-hero">
+      <div class="build-hero-top">
+        <span class="build-hero-kicker">INSTALL KIT · 내 피클에 설치</span>
+        <span class="build-hero-ver" id="buildHeroVer">v2026.12.14-r7</span>
+      </div>
+      <div class="build-hero-title">한 번 누르면 내 기획안 정리소가 생겨요</div>
+      <p class="build-hero-lead">기획안 · 서브 기획 · 구현 기록까지 그대로 들어갑니다. 아래 <b>세 가지 방법</b> 중 편한 것 하나만 쓰면 돼요.</p>
+      <div class="build-maker">제작: <b>원심무형</b></div>
+    </div>
+
+    <div class="build-viewer" id="buildViewerNote" hidden>지금은 보기 전용이라 설치 파일(.zip)을 만들 수 없어요. 아래 <b>설치 한 줄 복사</b>를 본인 피클 채팅에 붙여 넣으면 수락 없이 바로 설치됩니다.</div>
+
+    <!-- ① 이 앱 설치 방법 -------------------------------------------------- -->
+    <div class="build-sec">
+      <span class="build-sec-num" aria-hidden="true">1</span>
+      <b class="build-sec-title">이 앱 설치 방법</b>
+      <span class="build-sec-note">셋 중 하나만 하면 돼요</span>
+    </div>
+
+    <!-- ①-1 가장 빠름: 공개 저장소를 그대로 받아 내 계정에 만든다 (파일 없음) -->
+    <div class="build-fast">
+      <div class="build-fast-head">
+        <span class="build-fast-kicker">가장 빠름</span>
+        <span class="build-fast-note">파일 내려받기·올리기 없이 한 번에</span>
+      </div>
+      <a class="build-prime" id="buildPromptLink"
+         href="prompt:https://github.com/ykpark924/pickle-plan-studio 이 링크 보고 내 피클에 설치해줘">
+        <span class="build-prime-ico" aria-hidden="true">📲</span>
+        <span class="build-send-body">
+          <span class="build-send-title">내 피클에 이 앱 설치하기</span>
+          <span class="build-send-sub">내 피클이 소스 그대로 내 계정에 만들어요 · 파일 올리기 없이</span>
+        </span>
+        <span class="build-send-chev" aria-hidden="true">›</span>
+      </a>
+    </div>
+
+    <!-- ①-2 GitHub 한 줄 복사 -->
+    <div class="build-cmd">
+      <div class="build-cmd-head">
+        <span class="build-cmd-kicker">설치 한 줄 복사</span>
+        <span class="build-cmd-note">붙여 넣기만 하면 끝</span>
+        <button type="button" class="install-copy build-cmd-copy" data-copy="buildRepoUrl">복사</button>
+      </div>
+      <input type="text" id="buildRepoUrl" class="build-cmd-url"
+             value="https://github.com/ykpark924/pickle-plan-studio 이 링크 보고 내 피클에 설치해줘"
+             readonly spellcheck="false" autocomplete="off" autocorrect="off"
+             aria-label="설치 한 줄">
+      <p class="build-cmd-help">복사해 <b>내 피클 채팅</b>에 붙여 넣으면 설치가 끝나요.</p>
+    </div>
+
+    <!-- ①-3 설치 파일(.zip) 내려받기 + 안드로이드 주의사항 -->
+    <!-- 실제 저장은 이 링크의 기본 동작이 한다. 준비가 끝나면 href(blob:)가 붙고,
+         그때 누르면 같은 제스처 안에서 바로 저장된다. (fetch 뒤 a.click() 은 모바일에서 막힘) -->
+    <a class="build-dl" id="buildDownload" href="#" role="button" download="plan-studio.zip"
+       aria-describedby="buildDlSub" aria-disabled="true" data-state="idle">
       <span class="build-dl-ico" id="buildDlIco" aria-hidden="true">📦</span>
       <span class="build-dl-main">
         <b id="buildDlTitle">📲 설치 파일(.zip) 내려받기</b>
@@ -1190,23 +1473,84 @@
       <span class="build-dl-chip" id="buildDlChip">준비 중</span>
     </a>
 
-    <a class="build-prime" id="buildPromptLink"
-       href="prompt:기획안 정리소 설치 파일(plan-studio.zip)로 내 피클 계정에 이 앱을 그대로 설치해 줘.">
-      <span aria-hidden="true">📲</span> 내 피클에 이 앱 설치하기
-    </a>
-    <a class="build-send" id="buildSendLink"
-       href="prompt:기획안 정리소 설치 파일(plan-studio.zip)을 내 피클 연락처로 보내 줘.">
-      <span aria-hidden="true">📨</span> 피클 연락처로 설치 파일 보내기
-    </a>
-    <div class="build-status" id="buildStatus"></div>
-    <div class="build-viewer" id="buildViewerNote" hidden>보기 전용 화면이라 설치 파일을 만들 수 없어요. 함께 쓰기를 받은 뒤 다시 열어 주세요.</div>
+    <div class="build-android">
+      <span class="build-android-ico" aria-hidden="true">📱</span>
+      <div class="build-android-body">
+        <b>안드로이드에서 받았다면</b>
+        <span>공유창에서 <b>피클을 바로 누르지 말고</b>, <b>'내 파일(다운로드)'</b>에 저장한 뒤 피클 채팅 <b>＋</b> → 파일 첨부로 올려 주세요.</span>
+      </div>
+    </div>
+
+    <div class="build-status" id="buildStatus" role="status" aria-live="polite"></div>
+
+    <!-- ①-4 내가 가진 설치 파일을 연락처의 피클로 바로 보낸다 -->
+    <div class="build-fast" id="buildSendWrap">
+      <div class="build-fast-head">
+        <span class="build-fast-kicker">보내 주기</span>
+        <span class="build-fast-note">상대 피클에 .zip 을 그대로</span>
+      </div>
+      <a class="build-send" id="buildSendLink"
+         href="prompt:기획안 정리소 설치 파일(plan-studio.zip)을 내 피클 연락처로 보내 줘.">
+        <span class="build-send-ico" aria-hidden="true">📨</span>
+        <span class="build-send-body">
+          <span class="build-send-title">피클 연락처로 설치 파일 바로 보내기</span>
+          <span class="build-send-sub">내 피클이 연락처를 골라 상대 피클로 plan-studio.zip 을 그대로 보내요</span>
+        </span>
+        <span class="build-send-chev" aria-hidden="true">›</span>
+      </a>
+    </div>
 
     <ol class="build-steps">
-      <li>설치 파일(.zip)을 내려받아요 — 누르는 즉시 저장돼요.</li>
+      <li>위 .zip 파일을 내려받아요 — 누르면 plan-studio.zip 이 저장돼요.</li>
       <li>받은 파일을 내 피클 채팅에 올리고 “이 파일로 내 계정에 앱 설치해 줘”라고 보내요.</li>
       <li>내 계정에 같은 기획안 정리소가 생기면, 그 앱의 📲 앱 설치로 다른 사람에게 또 나눠 줄 수 있어요.</li>
     </ol>
     <p class="field-hint" style="margin:0">이 파일에는 지금 화면의 하단 개발자 목록이 그대로 들어가요. 설치한 사람도 ⚙️ 로 자기 목록을 바꿀 수 있어요.</p>
+
+    <!-- ② 제작자가 만든 다른 앱 — 목록은 dev_app_list.json 한 곳에서 관리한다 -->
+    <div class="build-sec">
+      <span class="build-sec-num" aria-hidden="true">2</span>
+      <b class="build-sec-title">원심무형이 만든 다른 앱</b>
+      <span class="build-sec-note">눌러서 바로 열어요</span>
+    </div>
+
+    <div class="dev-promo" id="devPromo">
+      <!-- @dev-apps:start · tools/sync_dev_app_list.py --sync 가 mini-apps/_shared/dev_app_list.json 으로 다시 쓴다 (손으로 고치지 않는다) -->
+      <a class="dev-promo-item is-game" data-app-id="game-yongho-yuhui" href="https://the-way-of-big-fury-prototype.driedgoat8.chatgpt.site/" target="_blank" rel="noopener">
+        <span class="dev-promo-ico" aria-hidden="true">🎮</span>
+        <span class="dev-promo-body">
+          <span class="dev-promo-title">원심무형이 만든 용호유희도 플레이 해보기</span>
+          <span class="dev-promo-sub">격투 액션 게임 · 새 창에서 열려요</span>
+        </span>
+        <span class="dev-promo-chev" aria-hidden="true">›</span>
+      </a>
+      <a class="dev-promo-item" data-app-id="mini-app-messenger" href="pickle://mini-app?id=fa4b343f-bd39-4d6a-9f53-b5af814faa72" target="_blank" rel="noopener">
+        <span class="dev-promo-ico" aria-hidden="true">💬</span>
+        <span class="dev-promo-body">
+          <span class="dev-promo-title">전용 메신저</span>
+          <span class="dev-promo-sub">내 피클 탭에서 바로 열려요</span>
+        </span>
+        <span class="dev-promo-chev" aria-hidden="true">›</span>
+      </a>
+      <a class="dev-promo-item" data-app-id="mini-app-travel-planner" href="pickle://mini-app?id=cb5ad903-4dd3-49af-a761-adb469ee206b" target="_blank" rel="noopener">
+        <span class="dev-promo-ico" aria-hidden="true">✈️</span>
+        <span class="dev-promo-body">
+          <span class="dev-promo-title">여행 계획 및 비용</span>
+          <span class="dev-promo-sub">내 피클 탭에서 바로 열려요</span>
+        </span>
+        <span class="dev-promo-chev" aria-hidden="true">›</span>
+      </a>
+      <a class="dev-promo-item" data-app-id="mini-app-arcade" href="pickle://mini-app?id=d69b7610-8dbd-4e99-a4c8-443155802c20" target="_blank" rel="noopener">
+        <span class="dev-promo-ico" aria-hidden="true">🎮</span>
+        <span class="dev-promo-body">
+          <span class="dev-promo-title">게임 공유 플랫폼</span>
+          <span class="dev-promo-sub">내 피클 탭에서 바로 열려요</span>
+        </span>
+        <span class="dev-promo-chev" aria-hidden="true">›</span>
+      </a>
+      <!-- @dev-apps:end -->
+    </div>
+
     <button class="btn primary wide" type="button" id="buildClose">닫기</button>
   </div>
 </div>
@@ -1353,14 +1697,14 @@
 (function () {
   "use strict";
 
-  var VERSION = "2026.12.13-r3";
+  var VERSION = "2026.12.14-r7";
   var SELECTED_KEY = "selected_plan_id";
   var MIRROR_PREFIX = "plan:";          // 예전 화면이 쓰던 저장 자리 (그대로 살려 둔다)
   var LEGACY_FLAG = "ps_migrated_v3";   // 예전 기획안을 서버로 한 번 옮겼는지
 
   // 하단 개발자 목록의 기본값 — 공용 목록 모듈(dev_app_list.py)이 배포 때 이 값을 채운다.
   // 설치 파일(.zip)을 만들 때 api/bundle 이 그때 설정된 목록으로 이 줄을 바꿔 넣는다.
-  var DEV_APPS_DEFAULT = [{"id": "game-yongho-yuhui", "label": "🎮 용호유희", "url": "https://the-way-of-big-fury-prototype.driedgoat8.chatgpt.site/", "kind": "game", "order": 1}, {"id": "mini-app-messenger", "label": "💬 전용 메신저", "url": "pickle://mini-app?id=fa4b343f-bd39-4d6a-9f53-b5af814faa72", "kind": "mini-app", "order": 2}, {"id": "mini-app-travel-planner", "label": "✈️ 여행 계획 및 비용", "url": "pickle://mini-app?id=cb5ad903-4dd3-49af-a761-adb469ee206b", "kind": "mini-app", "order": 3}];  // @dev-apps
+  var DEV_APPS_DEFAULT = [{"id": "game-yongho-yuhui", "label": "🎮 용호유희", "url": "https://the-way-of-big-fury-prototype.driedgoat8.chatgpt.site/", "kind": "game", "order": 1}, {"id": "mini-app-messenger", "label": "💬 전용 메신저", "url": "pickle://mini-app?id=fa4b343f-bd39-4d6a-9f53-b5af814faa72", "kind": "mini-app", "order": 2}, {"id": "mini-app-travel-planner", "label": "✈️ 여행 계획 및 비용", "url": "pickle://mini-app?id=cb5ad903-4dd3-49af-a761-adb469ee206b", "kind": "mini-app", "order": 3}, {"id": "mini-app-arcade", "label": "🎮 게임 공유 플랫폼", "url": "pickle://mini-app?id=d69b7610-8dbd-4e99-a4c8-443155802c20", "kind": "mini-app", "order": 5}];  // @dev-apps
   var RULES = [
     { label: "화면/UI", re: /화면|ui|레이아웃|탭|목록|카드|버튼|디자인|입력/i },
     { label: "데이터/저장", re: /저장|데이터|기록|목록|DB|상태|히스토리|트래커/i },
@@ -1407,10 +1751,11 @@
     linkPlan: $("barRevPlanLink"),
     linkRev: $("barRevLink"),
     linkBuild: $("barBuildLink"),
+    linkSharedBuild: $("barSharedBuildLink"),
     linkShareSend: $("barShareSendLink"),
     toast: $("toast")
   };
-  var LINKS = [ui.linkReview, ui.linkImpl, ui.linkPlan, ui.linkRev, ui.linkBuild, ui.linkShareSend];
+  var LINKS = [ui.linkReview, ui.linkImpl, ui.linkPlan, ui.linkRev, ui.linkBuild, ui.linkSharedBuild, ui.linkShareSend];
 
   var state = {
     plans: [],
@@ -1429,6 +1774,7 @@
   var openIds = {};
   var histOpen = {};
   var latestOpen = {};
+  var descFolded = {};   // 기획안 id → 기획 내용 접힘 여부(카드를 새로 열거나 전환해도 기획안별로 유지)
   var focusSubFor = "";
   var activePlanId = "";
   try { activePlanId = localStorage.getItem(SELECTED_KEY) || ""; } catch (e) { activePlanId = ""; }
@@ -1893,7 +2239,10 @@
     if (!isOpen) return card;
 
     /* --- revise panel (top) --- */
-    if (editable) {
+    // 옵션은 어느 기획안이든 같다: 네 가지 요청 버튼은 늘 같은 자리에 둔다.
+    // 메모 입력은 내 기획안과 '받은 기획안(내 사본)'에서만 — 남의 기획안 본문은 건드리지 않는다.
+    var memoEditable = !state.viewer && (editable || (!!plan.received && state.isOwner));
+    if (!state.viewer) {
       var revise = el("section", "revise");
 
       var rHead = el("div", "revise-head");
@@ -1902,13 +2251,47 @@
       rHead.appendChild(memoState);
       revise.appendChild(rHead);
 
-      var revArea = el("textarea", "rev-input");
-      revArea.rows = 2;
-      revArea.value = plan.revision_note || "";
-      revArea.placeholder = "고치거나 보탤 내용을 적고 아래 버튼으로 바로 보내세요";
-      revArea.setAttribute("aria-label", "추가 수정 사항");
-      revise.appendChild(revArea);
+      var persistMemo = function () {};
 
+      if (memoEditable) {
+        var revArea = el("textarea", "rev-input");
+        revArea.rows = 2;
+        revArea.value = plan.revision_note || "";
+        revArea.placeholder = "고치거나 보탤 내용을 적고 아래 버튼으로 바로 보내세요";
+        revArea.setAttribute("aria-label", "추가 수정 사항");
+        revise.appendChild(revArea);
+
+        var saveMemo = debounce(function () { persistMemo(); }, 320);
+
+        revArea.addEventListener("input", function () {
+          autoGrow(revArea);
+          saveMemo();
+        });
+        revArea.addEventListener("blur", function () { persistMemo(); });
+
+        persistMemo = function () {
+          var v = revArea.value;
+          if (v === (plan.revision_note || "")) return;
+          plan.revision_note = v;
+          saveDoc(plan, { silent: true });
+          if (v.trim()) {
+            if (!memoDot) {
+              memoDot = el("span", "memo-dot");
+              memoDot.title = "추가 수정 메모 있음";
+              right.insertBefore(memoDot, right.firstChild);
+            }
+          } else if (memoDot && memoDot.parentNode) {
+            memoDot.parentNode.removeChild(memoDot);
+            memoDot = null;
+          }
+          memoState.className = "memo-state" + (v.trim() ? "" : " idle");
+          memoState.textContent = v.trim() ? "메모 있음" : "메모 없음";
+        };
+      } else {
+        if (note) revise.appendChild(el("div", "ro-text", note));
+        revise.appendChild(el("div", "field-hint",
+          "남이 공유한 기획안이라 본문과 메모는 고칠 수 없어요. 아래 버튼으로 내 피클에 검토·정리·계획·구현을 요청할 수 있어요."));
+      }
       var quick = el("div", "quick");
       quick.appendChild(ui.linkPlan);
       quick.appendChild(ui.linkReview);
@@ -1916,34 +2299,7 @@
       quick.appendChild(ui.linkImpl);
       revise.appendChild(quick);
 
-      var saveMemo = debounce(function () { persistMemo(); }, 320);
-
-      revArea.addEventListener("input", function () {
-        autoGrow(revArea);
-        saveMemo();
-      });
-      revArea.addEventListener("blur", function () { persistMemo(); });
-
-      var persistMemo = function () {
-        var v = revArea.value;
-        if (v === (plan.revision_note || "")) return;
-        plan.revision_note = v;
-        saveDoc(plan, { silent: true });
-        if (v.trim()) {
-          if (!memoDot) {
-            memoDot = el("span", "memo-dot");
-            memoDot.title = "추가 수정 메모 있음";
-            right.insertBefore(memoDot, right.firstChild);
-          }
-        } else if (memoDot && memoDot.parentNode) {
-          memoDot.parentNode.removeChild(memoDot);
-          memoDot = null;
-        }
-        memoState.className = "memo-state" + (v.trim() ? "" : " idle");
-        memoState.textContent = v.trim() ? "메모 있음" : "메모 없음";
-      };
-
-      quick.addEventListener("click", persistMemo, true);
+      if (memoEditable) quick.addEventListener("click", persistMemo, true);
       colA.appendChild(revise);
     } else if (note) {
       var roNote = el("section", "revise");
@@ -1982,7 +2338,7 @@
       });
     } else {
       latestBox.appendChild(el("div", "latest-empty",
-        editable
+        (editable || !!plan.received)
           ? "아직 구현 기록이 없어요. 위 버튼으로 계획이나 구현을 요청하면 이 자리에 최신 기록이 쌓입니다."
           : "아직 구현 기록이 없어요."));
     }
@@ -2054,26 +2410,92 @@
     });
     info.appendChild(tags);
 
-    info.appendChild(el("div", "field-label", "기획 내용"));
+    /* --- 기획 내용 (접기/펼치기) --- */
+    // 접힘 상태는 기획안 id 별로 남긴다 — 카드를 닫았다 열거나 다른 기획안을 봤다 돌아와도 그대로다.
+    var descRow = el("div", "field-row");
+    descRow.appendChild(el("div", "field-label", "기획 내용"));
+    var descFoldedNow = descFolded[plan.id] === true;
+    var descBtn = el("button", "desc-toggle", descFoldedNow ? "펼치기" : "접기");
+    descBtn.type = "button";
+    descBtn.setAttribute("aria-label", "기획 내용 접기/펼치기");
+    descBtn.setAttribute("aria-expanded", descFoldedNow ? "false" : "true");
+    descBtn.setAttribute("data-act", "descfold");
+    descRow.appendChild(descBtn);
+    info.appendChild(descRow);
+
+    var descWrap = el("div", "desc-wrap" + (descFoldedNow ? " folded" : ""));
+    var descMain = el("div", "desc-main");
+    var descArea = null;
     if (editable) {
-      var descArea = el("textarea");
+      descArea = el("textarea");
       descArea.rows = 4;
       descArea.value = plan.desc || "";
       descArea.placeholder = "기획 내용을 입력해 주세요";
       descArea.setAttribute("aria-label", "기획 내용");
-      info.appendChild(descArea);
+      descMain.appendChild(descArea);
       var saveDesc = debounce(function () {
         plan.desc = descArea.value;
+        refreshDescSummary();
         paintTags(tags, plan);
         saveDoc(plan, { silent: true });
       }, 420);
       descArea.addEventListener("input", function () {
         autoGrow(descArea);
+        refreshDescSummary(descArea.value);
         saveDesc();
       });
     } else {
-      info.appendChild(el("div", plan.desc ? "ro-text" : "ro-empty", plan.desc || "기획 내용이 없어요."));
+      descMain.appendChild(el("div", plan.desc ? "ro-text" : "ro-empty", plan.desc || "기획 내용이 없어요."));
     }
+    descWrap.appendChild(descMain);
+
+    var descSummary = el("button", "desc-summary");
+    descSummary.type = "button";
+    descSummary.title = "눌러서 기획 내용 펼치기";
+    descSummary.setAttribute("aria-label", "기획 내용 펼치기");
+    var descSumText = el("span", "desc-summary-text");
+    var descSumMeta = el("span", "desc-summary-meta");
+    descSummary.appendChild(descSumText);
+    descSummary.appendChild(descSumMeta);
+
+    function refreshDescSummary(src) {
+      var raw = String(src == null ? (plan.desc || "") : src).replace(/\s+$/, "");
+      if (!raw) {
+        descSummary.className = "desc-summary empty";
+        descSumText.textContent = "기획 내용이 없어요";
+        descSumMeta.textContent = "";
+        return;
+      }
+      descSummary.className = "desc-summary";
+      var lines = raw.split(/\r?\n/);
+      var first = (lines[0] || "").trim();
+      if (!first) first = "(첫 줄 비어 있음)";
+      if (first.length > 46) first = first.slice(0, 46) + "…";
+      descSumText.textContent = first;
+      descSumMeta.textContent = lines.length + "줄 · " + raw.length + "자";
+    }
+
+    function setDescFold(fold) {
+      descFolded[plan.id] = fold;
+      descWrap.classList.toggle("folded", fold);
+      descBtn.textContent = fold ? "펼치기" : "접기";
+      descBtn.setAttribute("aria-expanded", fold ? "false" : "true");
+      if (fold) return;
+      refreshDescSummary();
+      if (descArea) autoGrow(descArea);
+    }
+
+    descBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setDescFold(!descWrap.classList.contains("folded"));
+    });
+    descSummary.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setDescFold(false);
+    });
+    refreshDescSummary();
+    descWrap.appendChild(descSummary);
+    info.appendChild(descWrap);
 
     info.appendChild(el("div", "field-label", "서브 기획 · " + subCount));
 
@@ -2165,7 +2587,7 @@
         }
         if (armTimer) clearTimeout(armTimer);
         api("api/plans", { action: "delete", id: plan.id }).then(function (d) {
-          if (d.plans) state.plans = d.plans;
+          applyPlanResult(d);
           delete state.comments[plan.id];
           if (activePlanId === plan.id) {
             activePlanId = "";
@@ -2182,7 +2604,20 @@
     }
 
     var aRight = el("div", "actions-right");
-    if (state.isOwner && !state.viewer) aRight.appendChild(ui.linkBuild);
+    // 어느 기획안이든 내 피클에서 구현을 시작할 수 있다:
+    // 공유 중·받은 기획안, 그리고 함께 쓰는 사람이 만든 기획안에도 🚀 구현하기를 둔다.
+    var wantsSharedBuild = !state.viewer &&
+      (plan.visibility === "shared" || !!plan.received || !state.isOwner);
+    if (wantsSharedBuild) {
+      ui.linkSharedBuild.title = plan.received
+        ? "받은 기획안 내용으로 내 피클에서 미니앱 구현을 시작해요"
+        : "이 공유 기획안의 내용으로 내 피클에서 미니앱 구현을 시작해요";
+      aRight.appendChild(ui.linkSharedBuild);
+    }
+    if (state.isOwner && !state.viewer) {
+      ui.linkBuild.title = "내 기획완료 기획안으로 새 미니앱을 만들어요";
+      aRight.appendChild(ui.linkBuild);
+    }
     actions.appendChild(aLeft);
     actions.appendChild(aRight);
     colB.appendChild(actions);
@@ -2200,7 +2635,7 @@
       tog.addEventListener("click", function () {
         var want = (plan.visibility === "shared") ? "private" : "shared";
         api("api/plans", { action: "visibility", id: plan.id, visibility: want }).then(function (d) {
-          applyPlans(d.plans);
+          applyPlanResult(d);
           openIds[plan.id] = true;
           renderKeepScroll();
           toast(want === "shared" ? "공유 중이에요. 🔑 코드를 다른 사람에게 알려 주세요." : "나만 보기로 바꿨어요.");
@@ -2261,6 +2696,28 @@
     state.plans = list;
   }
 
+  // 서버는 이제 목록 전체를 다시 보내지 않고 바뀐 기획안 한 건(plan)만 돌려준다.
+  // 응답이 목록을 담고 오면 그것을 쓰고, 아니면 그 한 건만 갈아 끼우거나 지운다.
+  function applyPlanResult(d) {
+    if (!d) return false;
+    if (d.plans) { applyPlans(d.plans); return true; }
+    if (d.deleted_id) {
+      state.plans = state.plans.filter(function (p) { return p.id !== d.deleted_id; });
+      return true;
+    }
+    if (d.plan && d.plan.id) {
+      var idx = -1;
+      for (var i = 0; i < state.plans.length; i++) {
+        if (state.plans[i].id === d.plan.id) { idx = i; break; }
+      }
+      // 서버 순서는 '최근에 고친 기획안이 위' — 그 자리에서 바로 바뀐 모양으로 맞춘다
+      if (idx >= 0) state.plans.splice(idx, 1);
+      state.plans.unshift(d.plan);
+      return true;
+    }
+    return false;
+  }
+
   var saving = false;
   var saveQueued = false;
   function saveDoc(plan, opts) {
@@ -2271,7 +2728,7 @@
     var body = { action: "save", id: plan.id, plan: docOf(plan) };
     api("api/plans", body).then(function (d) {
       saving = false;
-      if (d.plans) state.plans = d.plans;
+      applyPlanResult(d);
       mirrorPlan(plan);
       if (opts.keepOpen) openIds[plan.id] = true;
       if (!opts.silent) renderKeepScroll();
@@ -2502,8 +2959,7 @@
   function buildPromptHref() {
     if (BUILD_REPO_URL) {
       var tries = [
-        BUILD_REPO_URL + " 클론해서 mini-app create index.html 로 내 계정에 기획안 정리소 앱 설치해 줘.",
-        BUILD_REPO_URL + " 클론해서 내 계정에 기획안 정리소 앱 설치해 줘."
+        BUILD_REPO_URL + " 이 링크 보고 내 피클에 설치해줘"
       ];
       for (var i = 0; i < tries.length; i++) if (tries[i].length <= 119) return "prompt:" + tries[i];
     }
@@ -2556,9 +3012,10 @@
   }
   function syncBuild() {
     if ($("buildVerChip")) $("buildVerChip").textContent = "v" + VERSION;
+    if ($("buildHeroVer")) $("buildHeroVer").textContent = "v" + VERSION;
     var promptLink = $("buildPromptLink");
     if (promptLink) promptLink.setAttribute("href", buildPromptHref());
-    var send = $("buildSendLink");
+    var send = $("buildSendWrap");
     if (send) send.hidden = !!state.viewer;
     var note = $("buildViewerNote");
     if (note) note.hidden = !state.viewer;
@@ -2567,6 +3024,35 @@
     else if (bundlePreloading) setBuildDownload("busy");
     else setBuildDownload("idle");
   }
+
+  /* GitHub 한 줄 복사 — 클립보드가 없는 화면(안드로이드 웹뷰·아이폰 화면)에서는
+     주소를 곱라 두고(길게 눌러 복사) 버튼 문구를 그에 맞게 바꾼다. */
+  function copyBuildField(id, btn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var text = el.value || "";
+    try { el.focus(); el.select(); el.setSelectionRange(0, text.length); } catch (e) {}
+    var done = function () {
+      if (!btn) return;
+      if (!btn.getAttribute("data-label")) btn.setAttribute("data-label", btn.textContent);
+      btn.textContent = "✅ 골랐어요 · 복사해서 붙여넣기";
+      btn.classList.add("done");
+      if (btn._timer) clearTimeout(btn._timer);
+      btn._timer = setTimeout(function () {
+        btn.textContent = btn.getAttribute("data-label") || "복사";
+        btn.classList.remove("done");
+      }, 2800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { navigator.clipboard.writeText(text).then(done, done); return; } catch (e) {}
+    }
+    done();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".install-copy"), function (btn) {
+    btn.addEventListener("click", function () {
+      copyBuildField(btn.getAttribute("data-copy"), btn);
+    });
+  });
   function makeBundleHref(blob) {
     try {
       if (window.URL && typeof URL.createObjectURL === "function") {
@@ -2659,16 +3145,61 @@
   var NOTICE_SEEN_PREFIX = "ps_notice_seen:";
   var RELEASES = [
     {
+      v: "2026.12.14-r7",
+      when: "2026-12-14",
+      title: "📲 앱 설치 창 개편 · 다른 앱 바로 열기",
+      items: [
+        "설치 창을 '이 앱 설치 방법'과 '다른 앱' 두 묶음으로 정리했어요.",
+        "설치 방법 세 가지 — 📲 내 피클에 이 앱 설치하기 · GitHub 주소 한 줄 복사 · 설치 파일(.zip) 내려받기.",
+        "안드로이드에서 받은 파일은 공유창에서 바로 누르지 말고 '내 파일(다운로드)'에 저장한 뒤 채팅 ＋ → 파일 첨부로 올려 주세요.",
+        "📨 피클 연락처로 설치 파일을 바로 보낼 수 있어요.",
+        "다른 앱 4개(용호유희 · 전용 메신저 · 여행 계획 및 비용 · 게임 공유 플랫폼)를 카드로 모아 눌러서 바로 열 수 있어요.",
+        "복사 버튼은 클립보드를 쓸 수 없는 화면에서도 주소를 골라 줘요.",
+        "공유·받은 기획안 옵션, 보기 전용 화면, 접기/펼치기는 그대로예요."
+      ]
+    },
+    {
+      v: "2026.12.13-r6",
+      when: "2026-12-13",
+      title: "공유·받은 기획안에서도 같은 버튼 제공",
+      items: [
+        "공유·받은 기획안을 열어도 내 기획안과 같이 구현 계획 요청 · 구현 검토 · 수정 반영 · 구현 정리 네 버튼이 같은 자리에 보여요.",
+        "받은 기획안에 적은 메모와 검토·정리 결과는 내 사본에만 쌓이고, 원본 본문은 그대로예요.",
+        "공유 기획안에도 🚀 구현하기가 보여 내 피클에서 바로 구현을 시작할 수 있어요.",
+        "남이 공유한 기획안의 본문·삭제·공유 설정은 원작자 것이라 잠겨 있어요."
+      ]
+    },
+    {
+      v: "2026.12.13-r5",
+      when: "2026-12-13",
+      title: "기획 내용 접기/펼치기 · 공유 기획안 구현하기",
+      items: [
+        "'기획 내용' 옆 버튼으로 본문을 한 줄 요약(첫 줄 + 줄·글자 수)으로 접고 다시 펼칠 수 있어요. 편집은 그대로 돼요.",
+        "접힘 상태는 기획안마다 따로 남아, 카드를 닫았다 열어도 기억해요.",
+        "공유 중이거나 공유받은 기획안에는 🚀 구현하기가 보여 그 내용으로 미니앱 구현을 시작해요."
+      ]
+    },
+    {
+      v: "2026.12.13-r4",
+      when: "2026-12-13",
+      title: "공유하기 오류 수정 · 응답을 가볍게",
+      items: [
+        "큰 기획안에서 '공유하기'를 누를 때 서버 응답이 192KB 를 넘어 실패하던 문제를 고쳤어요.",
+        "서버가 목록을 통째로 다시 보내지 않고 바뀐 기획안 한 건만 돌려줘요. 한글도 부풀리지 않고 그대로 보내요.",
+        "설치 파일(.zip) 안내에 안드로이드에서 저장하고 파일 첨부로 올리는 방법을 적었어요."
+      ]
+    },
+    {
       v: "2026.12.13-r3",
       when: "2026-12-13",
       title: "공유 코드로 기획안 나누기 · 의견 남기기",
       items: [
-        "기획안마다 🔒 나만 보기 / 🌐 공유 중을 고를 수 있어요. 공유하면 6자리 코드가 생겨요.",
-        "🔑 코드와 공유 꾸러미를 다른 사람에게 보내면, 그 사람은 자기 앱의 📥 로 받아 보고 의견을 남겨요.",
-        "공유 중인 기획안에는 💬 공유 대상 의견이 붙어요. 만든 사람은 ✅ 반영함 표시나 📝 수정 메모에 넣기를 해요.",
-        "상단 📲 앱 설치로 설치 파일(.zip)을 받아 내 피클에 이 앱을 그대로 설치해요. 개선된 내용은 설치 파일에 모두 담겨 있어요.",
-        "📊 시트로 기획안을 표로 보고 CSV 로 내려받아요. 시트는 사람마다 자기 구글 드라이브에 만들고, 구글 연결은 각자 자기 피클로 요청해요.",
-        "아래쪽에 만든 사람의 앱 목록이 늘 보이고, ⚙️ 로 바꿀 수 있어요."
+        "기획안마다 🔒 나만 보기 / 🌐 공유 중을 고를 수 있고, 공유하면 6자리 코드가 생겨요.",
+        "🔑 코드와 공유 꾸러미를 받은 사람은 자기 앱의 📥 로 받아 보고 의견을 남겨요.",
+        "공유 중인 기획안에는 💬 공유 대상 의견이 붙어요. 공유한 사람은 ✅ 반영함 표시나 📝 수정 메모에 넣기를 해요.",
+        "상단 📲 앱 설치로 설치 파일(.zip)을 받아 내 피클에 같은 앱을 설치해요.",
+        "📊 시트로 기획안을 표로 보고 CSV 로 내려받아요. 시트는 사람마다 자기 구글 드라이브에 만들어요.",
+        "아래쪽 앱 목록은 ⚙️ 로 바꿀 수 있어요."
       ]
     },
     {
@@ -2859,15 +3390,25 @@
       $("shareDownload").setAttribute("href", blobUrl);
       $("shareDownload").setAttribute("download", "plan-studio-share-" + (d.share_code || "") + ".txt");
     }
-    if (d.plans) state.plans = d.plans;
-    var plan = planById(planId);
-    if (plan && d.plan) {
-      var idx = state.plans.findIndex(function (p) { return p.id === planId; });
-      if (idx >= 0) state.plans[idx] = d.plan;
+    // 서버는 꾸러미만 돌려준다(기획안 전체를 또 담으면 192KB 를 넘기 때문).
+    // 응답에 plan 이 오면 그걸로, 아니면 share_code·visibility 로 기존 항목만 고친다.
+    if (d.plans) {
+      applyPlans(d.plans);
+    } else if (!applyPlanResult(d)) {
+      var cur = planId ? planById(planId) : null;
+      if (cur) {
+        cur.visibility = d.visibility || "shared";
+        if (d.share_code) cur.share_code = d.share_code;
+      }
+    }
+    var plan = planId ? planById(planId) : null;
+    if (plan) {
       var send = $("shareSendLink");
-      if (send) send.setAttribute("href", promptHref(d.plan,
-        "기획안 정리소에서 '{title}' 기획안(공유 코드 {code})을 내 피클 연락처로 보내 줘."));
-      if (send) send.hidden = false;
+      if (send) {
+        send.setAttribute("href", promptHref(plan,
+          "기획안 정리소에서 '{title}' 기획안(공유 코드 {code})을 내 피클 연락처로 보내 줘."));
+        send.hidden = !plan.share_code;
+      }
     }
     renderKeepScroll();
   }
@@ -2892,7 +3433,7 @@
     if (!pkg) { setImportStatus("공유 꾸러미를 붙여 넣어 주세요.", "error"); return; }
     setImportStatus("받는 중…", "");
     api("api/plans/import", { code: code, package: pkg }).then(function (d) {
-      if (d.plans) state.plans = d.plans;
+      applyPlanResult(d);
       render();
       setImportStatus(d.refreshed ? "최신 내용으로 다시 받았어요." : "받은 기획안으로 넣었어요.", "ok");
       $("impCode").value = "";
@@ -3037,7 +3578,7 @@
   $("shareOff").addEventListener("click", function () {
     if (!sharePlanId) return;
     api("api/plans", { action: "visibility", id: sharePlanId, visibility: "private" }).then(function (d) {
-      if (d.plans) state.plans = d.plans;
+      applyPlanResult(d);
       setShareStatus("공유를 껐어요. 이 코드로는 이제 받을 수 없어요.", "ok");
       renderKeepScroll();
       setTimeout(closeShare, 800);
@@ -3186,7 +3727,7 @@
       categories: classifyText(title + " " + ui.newDesc.value)
     };
     api("api/plans", { action: "create", plan: plan }).then(function (d) {
-      if (d.plans) state.plans = d.plans;
+      applyPlanResult(d);
       var id = d.created_id;
       currentFilter = "all";
       openIds = {};

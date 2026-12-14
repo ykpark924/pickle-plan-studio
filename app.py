@@ -32,6 +32,17 @@ from flask import Flask, Response, jsonify, request
 
 app = Flask(__name__)
 
+# 한글을 \uXXXX 로 부풀리지 않고 그대로 내보낸다. 응답이 커지면 플랫폼이 192KB 를 넘겨
+# 답을 버리기 때문에(too_large), 응답은 짧게: 이스케이프 없이 + 공백 없이 보낸다.
+try:  # Flask 2.2+ 의 JSON 설정
+    app.json.ensure_ascii = False
+    app.json.compact = True
+    app.json.sort_keys = False
+except Exception:  # noqa: BLE001  (예전 Flask)
+    pass
+app.config["JSON_AS_ASCII"] = False
+app.config["JSON_SORT_KEYS"] = False
+
 def data_dir():
     """지금 실행 폴더의 데이터 자리.
 
@@ -47,7 +58,7 @@ def db_path():
     return os.path.join(data_dir(), "plans.db")
 
 # 화면이 새 버전을 알아채는 데 쓰는 버전 문자열. 페이지를 고쳐 배포할 때마다 올린다.
-APP_VERSION = "2026.12.13-r3"
+APP_VERSION = "2026.12.14-r7"
 
 # --- 공유 코드 -------------------------------------------------------------
 # 0/O, 1/I 처럼 헷갈리는 글자를 뺀 32자. 6자리면 10억 가지가 넘는다.
@@ -90,6 +101,8 @@ except Exception:  # noqa: BLE001  (모듈이 아직 없는 폴더에서도 그�
 
 DEV_APPS = [dict(x) for x in _DEV_MODULE_APPS]
 DEFAULT_DEV_APPS = [dict(x) for x in DEV_APPS]  # @dev-apps
+# 하단 목록·설치 창은 '제작자가 만든 다른 앱'이라 자기 앱은 뺀다.
+OWN_APP_ID = "mini-app-plan-studio"
 DEV_APPS_KEY = "dev_apps_json"
 FOOTER_META_KEY = "footer_link_json"  # 예전 한 줄 링크에서 옮겨 온 값
 DEV_APPS_MAX = 6
@@ -373,6 +386,21 @@ def is_editable(row, user_id, role):
     return False
 
 
+def can_save_notes(row, user_id, role):
+    """받은 기획안이라도 그 '내 사본'의 수정 메모·구현 기록은 저장할 수 있는가.
+
+    받은 기획안의 원본 본문(title·desc·subs·status·categories)은 원작자 것이라
+    그대로 두고, 내 앱 사본에만 쌓이는 revision_note·impl_report 만 받는다.
+    삭제와 공유 설정은 이 함수로 열리지 않는다(is_editable 이 계속 막는다).
+    """
+    if not bool(row["received"]):
+        return False
+    owner_id = row["owner_id"] or ""
+    if owner_id == user_id:
+        return True
+    return role == "owner" and owner_id in ("", "local-owner")
+
+
 def can_view(row, user_id, role):
     if role == "owner":
         return True
@@ -501,7 +529,7 @@ def dev_apps_from_meta(conn):
                 }]
         except ValueError:
             pass
-    return [dict(x) for x in DEFAULT_DEV_APPS]
+    return [dict(x) for x in DEFAULT_DEV_APPS if x.get("id") != OWN_APP_ID]
 
 
 # ---------------------------------------------------------------- API: 읽기
@@ -523,6 +551,7 @@ def load():
             app_version=APP_VERSION,
             bundle=BUNDLE_NAME,
             footer_links=dev_apps_from_meta(conn),
+            dev_apps=[dict(x) for x in DEV_APPS],
             owner_name=meta_value(conn, "owner_name"),
             shared=shared,
             shared_count=len(shared),
@@ -567,6 +596,7 @@ def state():
             plans=plans,
             comments=comments,
             footer_links=dev_apps_from_meta(conn),
+            dev_apps=[dict(x) for x in DEV_APPS],
             shared_count=sum(1 for r in rows if (r["visibility"] or "") == "shared"),
             app_version=APP_VERSION,
             now=now,
@@ -612,8 +642,7 @@ def plans_write():
             )
             conn.commit()
             row = plan_row(conn, plan_id)
-            return jsonify(ok=True, created_id=plan_id,
-                           plan=plan_full(row, 0, True), plans=_state_plans(conn, user_id, role))
+            return jsonify(ok=True, created_id=plan_id, plan=plan_full(row, 0, True))
 
         if action == "sync_local":
             # 예전 화면이 localStorage 에 쌓아 둔 기획안을 서버로 옮긴다 (없는 id 만 넣는다).
@@ -658,6 +687,25 @@ def plans_write():
         row = plan_row(conn, plan_id) if plan_id else None
         if row is None:
             return jsonify(ok=False, message="기획안을 찾지 못했어요."), 404
+
+        if action == "save" and can_save_notes(row, user_id, role):
+            # 받은 기획안: 원작자의 본문은 그대로 두고, 내 사본의 메모·검토 기록만 저장한다.
+            raw = body.get("plan") if isinstance(body.get("plan"), dict) else {}
+            base = doc_of(row)
+            merged = dict(base)
+            if "revision_note" in raw:
+                merged["revision_note"] = raw.get("revision_note")
+            if "impl_report" in raw:
+                merged["impl_report"] = raw.get("impl_report")
+            doc = clean_doc(merged, base)
+            conn.execute(
+                "UPDATE plans SET doc = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(doc, ensure_ascii=False), now, plan_id),
+            )
+            conn.commit()
+            new_row = plan_row(conn, plan_id)
+            return jsonify(ok=True, plan=plan_full(new_row, count_comments(conn, plan_id), False))
+
         if not is_editable(row, user_id, role):
             return jsonify(ok=False, message="이 기획안은 고칠 수 없어요. (받은 기획안이거나 남의 기획안)"), 403
 
@@ -670,14 +718,13 @@ def plans_write():
             )
             conn.commit()
             new_row = plan_row(conn, plan_id)
-            return jsonify(ok=True, plan=plan_full(new_row, count_comments(conn, plan_id), True),
-                           plans=_state_plans(conn, user_id, role))
+            return jsonify(ok=True, plan=plan_full(new_row, count_comments(conn, plan_id), True))
 
         if action == "delete":
             conn.execute("DELETE FROM plan_comments WHERE plan_id = ?", (plan_id,))
             conn.execute("DELETE FROM plans WHERE id = ?", (plan_id,))
             conn.commit()
-            return jsonify(ok=True, deleted_id=plan_id, plans=_state_plans(conn, user_id, role))
+            return jsonify(ok=True, deleted_id=plan_id)
 
         if action == "visibility":
             want = clean_text(body.get("visibility"), 10)
@@ -697,8 +744,7 @@ def plans_write():
             conn.commit()
             new_row = plan_row(conn, plan_id)
             return jsonify(ok=True, share_code=code,
-                           plan=plan_full(new_row, count_comments(conn, plan_id), True),
-                           plans=_state_plans(conn, user_id, role))
+                           plan=plan_full(new_row, count_comments(conn, plan_id), True))
 
         return jsonify(ok=False, message="모르는 요청이에요."), 400
     finally:
@@ -730,12 +776,12 @@ def share_code(plan_id):
         code = row["share_code"] or ""
         if code and (row["visibility"] or "") == "shared":
             # 이미 공유 중이면 코드·수정 시각을 그대로 두고 꾸러미만 다시 담아 준다
+            # 꾸러미 안에 기획안 전체가 들어 있으므로 plan 을 또 담지 않는다(응답 2배 방지)
             return jsonify(
                 ok=True,
                 share_code=code,
                 visibility="shared",
                 package=make_package(row),
-                plan=plan_full(row, count_comments(conn, plan_id), True),
             )
         if not code:
             code = new_share_code(conn)
@@ -752,7 +798,6 @@ def share_code(plan_id):
             share_code=code,
             visibility="shared",
             package=make_package(row),
-            plan=plan_full(row, count_comments(conn, plan_id), True),
         )
     finally:
         conn.close()

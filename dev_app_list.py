@@ -5,7 +5,7 @@
 목록을 바꾸려면 json 을 고치고 --sync 를 다시 돌린 뒤 배포한다.
 """
 
-DEV_APP_LIST_VERSION = "5856c6394b11f3c6"
+DEV_APP_LIST_VERSION = "9970df10d4d83d64"
 
 # id · label · url · kind(game|mini-app|web) · order
 DEFAULT_DEV_APPS = [
@@ -29,5 +29,19 @@ DEFAULT_DEV_APPS = [
         'url': 'pickle://mini-app?id=cb5ad903-4dd3-49af-a761-adb469ee206b',
         'kind': 'mini-app',
         "order": 3,
+    },
+    {
+        'id': 'mini-app-plan-studio',
+        'label': '📝 기획안 정리소',
+        'url': 'pickle://mini-app?id=ff4c020e-8b98-4077-a961-9170ee1b75e4',
+        'kind': 'mini-app',
+        "order": 4,
+    },
+    {
+        'id': 'mini-app-arcade',
+        'label': '🎮 게임 공유 플랫폼',
+        'url': 'pickle://mini-app?id=d69b7610-8dbd-4e99-a4c8-443155802c20',
+        'kind': 'mini-app',
+        "order": 5,
     },
 ]
