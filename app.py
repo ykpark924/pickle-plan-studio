@@ -53,7 +53,6 @@ def data_dir():
             or os.environ.get("DATA_DIR")
             or os.path.join(os.path.dirname(os.path.abspath(__file__)), "_data"))
 
-
 def db_path():
     return os.path.join(data_dir(), "plans.db")
 
@@ -111,10 +110,8 @@ DEV_URL_MAX = 300
 DEV_KINDS = ("game", "mini-app", "web")
 DEV_URL_RE = re.compile(r"^(https://[^\s<>\"']+|pickle://mini-app\?id=[0-9a-fA-F-]{8,64})$")
 
-
 def now_ms():
     return int(time.time() * 1000)
-
 
 def clean_text(raw, limit, default="", strip=True):
     """사용자가 쓴 글을 다듬는다. 제어문자를 없애고 길이를 자른다.
@@ -134,10 +131,8 @@ def clean_text(raw, limit, default="", strip=True):
         text = text[:limit]
     return text
 
-
 def clean_name(raw):
     return " ".join(clean_text(raw, NAME_MAX).split())
-
 
 # ---------------------------------------------------------------- SQLite
 def get_db():
@@ -220,7 +215,6 @@ def get_db():
     conn.commit()
     return conn
 
-
 def get_caller():
     """요청한 사람. 페이지가 붙여 주는 X-User / X-User-Role 헤더로만 정한다.
 
@@ -238,18 +232,15 @@ def get_caller():
         return "", "viewer"
     return user_id, role
 
-
 def meta_value(conn, key):
     row = conn.execute("SELECT v FROM app_meta WHERE k = ?", (key,)).fetchone()
     return (row["v"] if row else "") or ""
-
 
 def meta_set(conn, key, value):
     conn.execute(
         "INSERT INTO app_meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
         (key, value or ""),
     )
-
 
 def person_name(conn, user_id, role):
     row = conn.execute("SELECT name FROM people WHERE user_id = ?", (user_id,)).fetchone()
@@ -260,7 +251,6 @@ def person_name(conn, user_id, role):
     if role == "owner" and owner:
         return owner
     return ""
-
 
 # ------------------------------------------------------------- 사람 수 (방장만)
 def record_visitor(conn, user_id, role, name=""):
@@ -282,7 +272,6 @@ def record_visitor(conn, user_id, role, name=""):
     except sqlite3.Error:
         pass
 
-
 def owner_stats(conn):
     """방장 화면에만 내려 줄 사람 수. total_users = 본인 포함, member_users = 본인 외."""
     try:
@@ -296,7 +285,6 @@ def owner_stats(conn):
             continue
         members += 1
     return {"total_users": len(rows), "member_users": members}
-
 
 def seed_app_visitors(conn, owner_id):
     """처음 한 번: 이미 이 앱을 쓰던 사람(기획안 주인·의견 쓴 사람·이름표)을 사람 수에 채운다."""
@@ -331,7 +319,6 @@ def seed_app_visitors(conn, owner_id):
     meta_set(conn, "migr_app_visitors", "1")
     conn.commit()
 
-
 @app.before_request
 def _touch_app_visitor():
     """이 앱을 여는 정상 호출마다 그 사람을 사람 수에 남긴다 (익명은 빠진다)."""
@@ -349,7 +336,6 @@ def _touch_app_visitor():
     except Exception:  # noqa: BLE001  (사람 수 기록 때문에 요청을 막지 않는다)
         pass
     return None
-
 
 # ---------------------------------------------------------------- plan doc
 def clean_subs(raw):
@@ -372,7 +358,6 @@ def clean_subs(raw):
             row["category"] = cat
         out.append(row)
     return out
-
 
 def clean_doc(raw, base=None):
     """기획안 본문(JSON)을 검사해 다듬는다. 잘못된 값이면 ValueError."""
@@ -408,7 +393,6 @@ def clean_doc(raw, base=None):
         raise ValueError("기획안이 너무 큽니다. 내용을 조금 나눠 주세요.")
     return doc
 
-
 def doc_of(row):
     try:
         doc = json.loads(row["doc"])
@@ -418,14 +402,12 @@ def doc_of(row):
         doc = {}
     return doc
 
-
 def flag_of(row, key):
     """sqlite3.Row 에서 0/1 값을 안전하게 bool 로 읽는다(칸이 없는 예전 행도 0)."""
     try:
         return bool(row[key])
     except (IndexError, KeyError, TypeError):
         return False
-
 
 def plan_public(row, comment_count=None, mask_code=False):
     """공유 화면(api/load)에도 보여도 되는 기획안 모양. 사람 id·비공개 표시는 넣지 않는다.
@@ -456,7 +438,6 @@ def plan_public(row, comment_count=None, mask_code=False):
         out["comment_count"] = comment_count
     return out
 
-
 def plan_full(row, comment_count=0, editable=False):
     out = plan_public(row, comment_count)
     out["visibility"] = row["visibility"] or "private"
@@ -464,10 +445,8 @@ def plan_full(row, comment_count=0, editable=False):
     out["created_at"] = int(row["created_at"] or 0)
     return out
 
-
 def plan_row(conn, plan_id):
     return conn.execute("SELECT * FROM plans WHERE id = ?", (plan_id,)).fetchone()
-
 
 def comment_rows(conn, plan_id):
     return conn.execute(
@@ -475,7 +454,6 @@ def comment_rows(conn, plan_id):
         "FROM plan_comments WHERE plan_id = ? ORDER BY id ASC",
         (plan_id,),
     ).fetchall()
-
 
 def comments_payload(conn, plan_id):
     return [
@@ -490,13 +468,11 @@ def comments_payload(conn, plan_id):
         for r in comment_rows(conn, plan_id)
     ]
 
-
 def count_comments(conn, plan_id):
     row = conn.execute(
         "SELECT COUNT(*) AS c FROM plan_comments WHERE plan_id = ?", (plan_id,)
     ).fetchone()
     return int(row["c"] or 0) if row else 0
-
 
 # ---------------------------------------------------------------- 권한
 def is_editable(row, user_id, role):
@@ -514,7 +490,6 @@ def is_editable(row, user_id, role):
         return True
     return False
 
-
 def can_save_notes(row, user_id, role):
     """받은 기획안이라도 그 '내 사본'의 수정 메모·구현 기록은 저장할 수 있는가.
 
@@ -529,7 +504,6 @@ def can_save_notes(row, user_id, role):
         return True
     return role == "owner" and owner_id in ("", "local-owner")
 
-
 def can_view(row, user_id, role):
     if role == "owner":
         return True
@@ -543,7 +517,6 @@ def can_view(row, user_id, role):
         return int(row["link_public"] or 0) == 1
     return False
 
-
 # ---------------------------------------------------------------- 공유 코드·꾸러미
 def new_share_code(conn):
     for _ in range(40):
@@ -554,7 +527,6 @@ def new_share_code(conn):
         if not dup:
             return code
     return uuid.uuid4().hex[:CODE_LEN].upper()
-
 
 def make_package(row):
     """기획안 하나를 다른 앱으로 옮길 수 있는 글 한 덩어리로 만든다.
@@ -584,7 +556,6 @@ def make_package(row):
     body = base64.urlsafe_b64encode(zlib.compress(raw, 9)).decode("ascii")
     return "%s-%s-%s" % (PACKAGE_PREFIX, payload["code"], body)
 
-
 def parse_package(text):
     """공유 꾸러미(또는 그 안의 JSON)를 읽는다. 잘못된 값이면 ValueError."""
     raw = "".join(ch for ch in (text or "") if not ch.isspace())
@@ -610,7 +581,6 @@ def parse_package(text):
     if not isinstance(payload, dict) or not isinstance(payload.get("plan"), dict):
         raise ValueError("공유 꾸러미를 읽을 수 없어요. 코드와 꾸러미를 다시 확인해 주세요.")
     return payload
-
 
 # ---------------------------------------------------------------- 하단 목록 값
 def clean_dev_apps(raw):
@@ -640,7 +610,6 @@ def clean_dev_apps(raw):
         raise ValueError("하단 목록은 %d개까지만 넣을 수 있어요." % DEV_APPS_MAX)
     return out
 
-
 def dev_apps_from_meta(conn):
     raw = meta_value(conn, DEV_APPS_KEY)
     if raw:
@@ -663,7 +632,6 @@ def dev_apps_from_meta(conn):
         except ValueError:
             pass
     return [dict(x) for x in DEFAULT_DEV_APPS if x.get("id") != OWN_APP_ID]
-
 
 # ---------------------------------------------------------------- API: 읽기
 @app.get("/api/load")
@@ -694,7 +662,6 @@ def load():
         )
     finally:
         conn.close()
-
 
 @app.get("/api/state")
 def state():
@@ -753,7 +720,6 @@ def state():
         )
     finally:
         conn.close()
-
 
 # ---------------------------------------------------------------- API: 기획안
 @app.post("/api/plans")
@@ -918,7 +884,6 @@ def plans_write():
     finally:
         conn.close()
 
-
 def _state_plans(conn, user_id, role):
     rows = conn.execute("SELECT * FROM plans ORDER BY updated_at DESC").fetchall()
     out = []
@@ -927,7 +892,6 @@ def _state_plans(conn, user_id, role):
             continue
         out.append(plan_full(r, count_comments(conn, r["id"]), is_editable(r, user_id, role)))
     return out
-
 
 @app.post("/api/plans/<plan_id>/share-code")
 def share_code(plan_id):
@@ -970,7 +934,6 @@ def share_code(plan_id):
     finally:
         conn.close()
 
-
 @app.post("/api/plans/<plan_id>/comments")
 def add_comment(plan_id):
     """공유 중인 기획안에 의견을 남긴다. 나만 보기 기획안에는 남길 수 없다."""
@@ -1007,7 +970,6 @@ def add_comment(plan_id):
                        my_name=author)
     finally:
         conn.close()
-
 
 @app.post("/api/plans/<plan_id>/reflect")
 def reflect_comment(plan_id):
@@ -1056,7 +1018,6 @@ def reflect_comment(plan_id):
                        plan=plan_full(new_row, count_comments(conn, plan_id), True))
     finally:
         conn.close()
-
 
 @app.post("/api/plans/import")
 def import_plan():
@@ -1116,7 +1077,6 @@ def import_plan():
     finally:
         conn.close()
 
-
 # ---------------------------------------------------------------- API: 하단 목록
 @app.post("/api/footer-links")
 def footer_links_save():
@@ -1141,7 +1101,6 @@ def footer_links_save():
     finally:
         conn.close()
 
-
 # ---------------------------------------------------------------- 자체 빌드(.zip)
 # 이 미니앱의 페이지·서버 코드·공용 목록 모듈을 zip 한 개로 담아 준다. 받은 사람이
 # 자기 피클 채팅에 올리면 같은 기획안 정리소를 자기 계정에 다시 만든다.
@@ -1151,7 +1110,7 @@ def footer_links_save():
 #   ② 없으면 bundle_source.py 에 담아 둔 사본(base64(zlib))으로 담는다.
 BUNDLE_NAME = "plan-studio.zip"
 BUNDLE_PAGE = "index.html"
-BUNDLE_FILES = (BUNDLE_PAGE, "app.py", "bundle_source.py", "dev_app_list.py")
+BUNDLE_FILES = (BUNDLE_PAGE, "app.py", "dev_app_list.py")
 BUNDLE_DIRS = ()
 BUNDLE_SKIP_DIRS = ("__pycache__", "tests", "test", "_data")
 BUNDLE_SKIP_EXT = (
@@ -1163,7 +1122,6 @@ try:  # 배포본에 담아 둔 페이지 사본 (없으면 실행 폴더의 원
 except Exception:  # noqa: BLE001
     bundle_source = None
 
-
 def bundle_allowed(rel_path):
     for part in rel_path.replace("\\", "/").split("/"):
         if not part or part.startswith("."):
@@ -1172,7 +1130,6 @@ def bundle_allowed(rel_path):
             return False
     return not rel_path.lower().endswith(BUNDLE_SKIP_EXT)
 
-
 def bundle_files_from_disk(root):
     out = []
     for name in BUNDLE_FILES:
@@ -1180,7 +1137,6 @@ def bundle_files_from_disk(root):
         if path.is_file() and bundle_allowed(name):
             out.append((name, str(path)))
     return out
-
 
 def bundle_bytes_from_source():
     out = {}
@@ -1195,14 +1151,12 @@ def bundle_bytes_from_source():
             continue
     return out
 
-
 # 상자 안 페이지·서버 코드의 기본값을 지금 설정값으로 바꿔, 이 .zip 으로 새로 만든 사본도
 # 첫 화면부터 같은 하단 목록을 보여 주게 한다. 바꿀 자리는 두 곳뿐이다.
 #   app.py    : DEFAULT_DEV_APPS = [...]  # @dev-apps
 #   index.html: var DEV_APPS_DEFAULT = [...];  // @dev-apps
 APP_DEV_APPS_MARK = "# @dev-apps"
 PAGE_DEV_APPS_MARK = "// @dev-apps"
-
 
 def bake_dev_apps_file(name, data, apps):
     if name == BUNDLE_PAGE:
@@ -1221,13 +1175,11 @@ def bake_dev_apps_file(name, data, apps):
         return out if hits else data
     return data
 
-
 def bundle_zip_info(name):
     """같은 원본이면 같은 바이트가 나오도록 시각을 고정한다."""
     info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
     info.compress_type = zipfile.ZIP_DEFLATED
     return info
-
 
 @app.get("/api/bundle")
 def bundle():
@@ -1263,7 +1215,6 @@ def bundle():
             "Cache-Control": "no-store",
         },
     )
-
 
 if __name__ == "__main__":
     app.run(debug=True)
