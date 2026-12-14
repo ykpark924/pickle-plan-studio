@@ -58,7 +58,7 @@ def db_path():
     return os.path.join(data_dir(), "plans.db")
 
 # 화면이 새 버전을 알아채는 데 쓰는 버전 문자열. 페이지를 고쳐 배포할 때마다 올린다.
-APP_VERSION = "2026.12.14-r7"
+APP_VERSION = "2026.12.14-r8"
 
 # --- 공유 코드 -------------------------------------------------------------
 # 0/O, 1/I 처럼 헷갈리는 글자를 뺀 32자. 6자리면 10억 가지가 넘는다.
@@ -153,6 +153,7 @@ def get_db():
             doc TEXT NOT NULL DEFAULT '{}',
             visibility TEXT NOT NULL DEFAULT 'private',
             share_code TEXT NOT NULL DEFAULT '',
+            link_public INTEGER NOT NULL DEFAULT 0,  -- 보기 전용 링크에도 공개할지 (기본 0 = 링크로는 안 보임)
             owner_id TEXT NOT NULL DEFAULT '',
             owner_name TEXT NOT NULL DEFAULT '',
             received INTEGER NOT NULL DEFAULT 0,
@@ -163,6 +164,11 @@ def get_db():
         )
         """
     )
+    # 예전 DB(r7 이하)에는 link_public 이 없다 — 있으면 그대로, 없으면 더한다.
+    # 기본값 0 이라 예전에 '공유 중'이던 기획안도 보기 전용 링크에서는 가려진다.
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(plans)").fetchall()}
+    if "link_public" not in cols:
+        conn.execute("ALTER TABLE plans ADD COLUMN link_public INTEGER NOT NULL DEFAULT 0")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_plans_updated ON plans(updated_at)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_plans_code ON plans(share_code)")
     conn.execute(
@@ -303,8 +309,20 @@ def doc_of(row):
     return doc
 
 
-def plan_public(row, comment_count=None):
-    """공유 화면(api/load)에도 보여도 되는 기획안 모양. 사람 id·비공개 표시는 넣지 않는다."""
+def flag_of(row, key):
+    """sqlite3.Row 에서 0/1 값을 안전하게 bool 로 읽는다(칸이 없는 예전 행도 0)."""
+    try:
+        return bool(row[key])
+    except (IndexError, KeyError, TypeError):
+        return False
+
+
+def plan_public(row, comment_count=None, mask_code=False):
+    """공유 화면(api/load)에도 보여도 되는 기획안 모양. 사람 id·비공개 표시는 넣지 않는다.
+
+    mask_code=True 는 보기 전용 링크(api/load)용이다 — 그 화면은 누구나 열 수 있으므로
+    지정한 사람에게만 알려 주는 6자리 코드를 빈 값으로 가린다.
+    """
     doc = doc_of(row)
     out = {
         "id": row["id"],
@@ -316,7 +334,8 @@ def plan_public(row, comment_count=None):
         "revision_note": doc.get("revision_note") or "",
         "categories": doc.get("categories") or [],
         "visibility": row["visibility"] or "private",
-        "share_code": row["share_code"] or "",
+        "share_code": "" if mask_code else (row["share_code"] or ""),
+        "link_public": flag_of(row, "link_public"),
         "owner_name": row["owner_name"] or "",
         "origin_id": row["origin_id"] or "",
         "origin_owner": row["origin_owner"] or "",
@@ -542,10 +561,13 @@ def load():
     """
     conn = get_db()
     try:
+        # 보기 전용 링크에는 '지정한 사람에게만 공유 중'인 기획안을 절대 넣지 않는다.
+        # 링크에도 공개하겠다고 따로 켠(link_public = 1) 기획안만 내려준다.
         rows = conn.execute(
-            "SELECT * FROM plans WHERE visibility = 'shared' ORDER BY updated_at DESC"
+            "SELECT * FROM plans WHERE visibility = 'shared' AND COALESCE(link_public, 0) = 1 "
+            "ORDER BY updated_at DESC"
         ).fetchall()
-        shared = [plan_public(r, count_comments(conn, r["id"])) for r in rows]
+        shared = [plan_public(r, count_comments(conn, r["id"]), mask_code=True) for r in rows]
         return jsonify(
             ok=True,
             app_version=APP_VERSION,
@@ -733,17 +755,35 @@ def plans_write():
             code = row["share_code"] or ""
             if want == "shared" and not code:
                 code = new_share_code(conn)
+            link_public = 1 if flag_of(row, "link_public") else 0
             if want == "private":
                 code = ""  # 코드를 끄면 예전 코드로는 아무것도 받을 수 없다
+                link_public = 0  # 나만 보기로 돌리면 보기 전용 링크 공개도 함께 꺼진다
             conn.execute(
-                "UPDATE plans SET visibility = ?, share_code = ?, updated_at = ? WHERE id = ?",
-                (want, code, now, plan_id),
+                "UPDATE plans SET visibility = ?, share_code = ?, link_public = ?, updated_at = ? "
+                "WHERE id = ?",
+                (want, code, link_public, now, plan_id),
             )
             if role == "owner":
                 meta_set(conn, "owner_name", person_name(conn, user_id, role))
             conn.commit()
             new_row = plan_row(conn, plan_id)
-            return jsonify(ok=True, share_code=code,
+            return jsonify(ok=True, share_code=code, link_public=bool(link_public),
+                           plan=plan_full(new_row, count_comments(conn, plan_id), True))
+
+        if action == "link_public":
+            # 보기 전용 링크에도 공개할지. 지정한 사람에게 공유 중일 때만 켤 수 있다.
+            want = bool(body.get("link_public"))
+            if want and (row["visibility"] or "private") != "shared":
+                return jsonify(ok=False,
+                               message="지정한 사람에게 공유 중일 때만 보기 전용 링크에 공개할 수 있어요."), 400
+            conn.execute(
+                "UPDATE plans SET link_public = ?, updated_at = ? WHERE id = ?",
+                (1 if want else 0, now, plan_id),
+            )
+            conn.commit()
+            new_row = plan_row(conn, plan_id)
+            return jsonify(ok=True, link_public=want,
                            plan=plan_full(new_row, count_comments(conn, plan_id), True))
 
         return jsonify(ok=False, message="모르는 요청이에요."), 400
