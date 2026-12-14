@@ -1037,6 +1037,16 @@
     border: 1px solid var(--line); border-radius: 999px; background: var(--card);
     color: var(--ink-soft); font-size: 10.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
   }
+  /* 하단 앱 목록 — 파일에 정적으로 쓴 <a href> 만 미니앱 화면에서 눌린다 */
+  .foot-app {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; min-height: 26px; padding: 0 8px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+    color: var(--ink-soft); font-size: 10.5px; font-weight: 700; text-decoration: none;
+    white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  }
+  .foot-app:active { opacity: 0.65; }
+  .foot-app.is-game { color: var(--gold); border-color: var(--gold-border); }
+  .foot-app-ico { font-size: 11px; line-height: 1; }
   .foot-edit {
     flex: 0 0 auto; width: 28px; height: 28px; padding: 0;
     border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card);
@@ -1274,6 +1284,7 @@
   .foot-row { border: 1px solid var(--line); border-radius: 11px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px; }
   .foot-row-top { display: flex; align-items: center; gap: 6px; }
   .foot-row-top .num { font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--muted); }
+  .foot-row-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--ink); }
   .foot-row-top .hint { margin: 0; font-size: 10.5px; color: var(--muted); }
   .foot-row input {
     width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 8px;
@@ -1382,7 +1393,15 @@
 
 <div class="dock">
   <footer class="footbar" id="footbar">
-    <div class="foot-links" id="footLinks"></div>
+    <div class="foot-links" id="footLinks">
+      <!-- @footbar-apps:start · tools/sync_dev_app_list.py --sync 가 mini-apps/_shared/dev_app_list.json 으로 다시 쓴다 (손으로 고치지 않는다) -->
+      <a class="foot-app is-game" data-app-id="game-yongho-yuhui" href="https://the-way-of-big-fury-prototype.driedgoat8.chatgpt.site/" target="_blank" rel="noopener" title="용호유희 · 새 창에서 열려요"><span class="foot-app-ico" aria-hidden="true">🎮</span>용호유희</a>
+      <a class="foot-app" data-app-id="mini-app-messenger" href="prompt:https://github.com/ykpark924/pickle-private-messenger 이 링크 보고 내 피클에서 열거나 설치해줘" title="전용 메신저 · 내 피클에서 열거나 설치"><span class="foot-app-ico" aria-hidden="true">💬</span>전용 메신저</a>
+      <a class="foot-app" data-app-id="mini-app-travel-planner" href="prompt:https://github.com/ykpark924/pickle-travel-planner 이 링크 보고 내 피클에서 열거나 설치해줘" title="여행 계획 및 비용 · 내 피클에서 열거나 설치"><span class="foot-app-ico" aria-hidden="true">✈️</span>여행 계획 및 비용</a>
+      <a class="foot-app" data-app-id="mini-app-plan-studio" href="prompt:https://github.com/ykpark924/pickle-plan-studio 이 링크 보고 내 피클에서 열거나 설치해줘" title="기획안 정리소 · 내 피클에서 열거나 설치" data-self="1"><span class="foot-app-ico" aria-hidden="true">📝</span>기획안 정리소</a>
+      <a class="foot-app" data-app-id="mini-app-arcade" href="prompt:https://github.com/ykpark924/pickle-game-arcade 이 링크 보고 내 피클에서 열거나 설치해줘" title="게임 공유 플랫폼 · 내 피클에서 열거나 설치"><span class="foot-app-ico" aria-hidden="true">🎮</span>게임 공유 플랫폼</a>
+      <!-- @footbar-apps:end -->
+    </div>
     <button class="foot-edit" type="button" id="footEditBtn" title="하단 목록 편집 (만든 사람만)" aria-label="하단 목록 편집" hidden>⚙️</button>
   </footer>
 </div>
@@ -1395,6 +1414,13 @@
   <a class="btn green" id="barBuildLink" href="prompt:기획안 정리소에서 완료된 기획안으로 미니앱 만들기를 시작해 주세요.">제작 시작</a>
   <a class="btn green" id="barSharedBuildLink" href="prompt:기획안 정리소에서 선택한 공유 기획안 내용으로 내 피클에서 미니앱 구현하기를 시작해 주세요.">🚀 구현하기</a>
   <a class="btn" id="barShareSendLink" href="prompt:기획안 정리소에서 공유 중인 기획안을 내 피클 연락처로 보내 줘.">📨 피클 연락처로 보내기</a>
+  <!-- 받은 기획안 카드의 ‘📨 만든 사람에게 의견 보내기’ — 카드마다 한 벌씩 필요해 미리 써 두고 옮겨 단다 -->
+  <a class="btn small cmt-relay-static" data-act="relay" href="prompt:기획안 정리소에서 받은 기획안에 남긴 내 의견을 보낸 사람 피클로 전달해 줘.">📨 만든 사람에게 의견 보내기</a>
+  <a class="btn small cmt-relay-static" data-act="relay" href="prompt:기획안 정리소에서 받은 기획안에 남긴 내 의견을 보낸 사람 피클로 전달해 줘.">📨 만든 사람에게 의견 보내기</a>
+  <a class="btn small cmt-relay-static" data-act="relay" href="prompt:기획안 정리소에서 받은 기획안에 남긴 내 의견을 보낸 사람 피클로 전달해 줘.">📨 만든 사람에게 의견 보내기</a>
+  <a class="btn small cmt-relay-static" data-act="relay" href="prompt:기획안 정리소에서 받은 기획안에 남긴 내 의견을 보낸 사람 피클로 전달해 줘.">📨 만든 사람에게 의견 보내기</a>
+  <a class="btn small cmt-relay-static" data-act="relay" href="prompt:기획안 정리소에서 받은 기획안에 남긴 내 의견을 보낸 사람 피클로 전달해 줘.">📨 만든 사람에게 의견 보내기</a>
+  <a class="btn small cmt-relay-static" data-act="relay" href="prompt:기획안 정리소에서 받은 기획안에 남긴 내 의견을 보낸 사람 피클로 전달해 줘.">📨 만든 사람에게 의견 보내기</a>
 </div>
 
 <!-- 📲 앱 설치 · 자체 빌드 -->
@@ -1672,14 +1698,13 @@
     <div class="sheet-head">
       <div>
         <div class="msheet-title">⚙️ 하단 목록 편집</div>
-        <div class="msheet-sub">앱 아래에 늘 보이는 만든 사람의 앱·게임 목록이에요. 여기서 바꾸면 이 미니앱에만 적용되고, 설치 파일(.zip)에도 함께 담겨요.</div>
+        <div class="msheet-sub">앱 아래에 늘 보이는 만든 사람의 앱·게임 목록이에요. ‘빼기’로 지운 항목은 이 미니앱 하단에서만 숨겨지고, 목록의 이름·주소는 공용 목록 한 곳에서 관리해요.</div>
       </div>
       <button class="btn small" type="button" id="footCancel">닫기</button>
     </div>
     <div class="foot-rows" id="footRows"></div>
-    <button class="btn small" type="button" id="footAddRow">＋ 항목 추가</button>
     <div class="foot-status" id="footStatus"></div>
-    <p class="field-hint" style="margin:0">기본 목록은 공용 목록 파일(mini-apps/_shared/dev_app_list.json)에서 와요. ‘기본값으로’를 누르면 그 목록으로 돌아가요.</p>
+    <p class="field-hint" style="margin:0">목록은 공용 목록 파일(mini-apps/_shared/dev_app_list.json)에서 와요. ‘기본값으로’를 누르면 전부 다시 보여요. 항목을 더하려면 공용 목록에 넣고 다시 배포해야 해요.</p>
     <div class="actions">
       <div class="actions-left">
         <button class="btn ghost small" type="button" id="footReset">기본값으로</button>
@@ -2159,10 +2184,12 @@
     panel.appendChild(form);
 
     if (plan.received) {
-      var relay = el("a", "btn small", "📨 만든 사람에게 의견 보내기");
-      relay.setAttribute("href", promptHref(plan,
-        "기획안 정리소에서 받은 기획안(코드 {code})에 남긴 내 의견을 보낸 사람 피클로 전달해 줘."));
-      panel.appendChild(relay);
+      // 스크립트로 만든 <a> 는 앱 화면에서 열리지 않는다. 파일에 써 둔 고정 prompt: 링크를
+      // 보관함(#staticParking)에서 이 자리로 옮겨 단다. 누른 기획안은 ps_relay_plan 에 적어 두고
+      // 피클이 그 값을 읽어 보낸 사람에게 전달한다.
+      var slot = el("span", "cmt-relay-slot");
+      slot.setAttribute("data-id", plan.id);
+      panel.appendChild(slot);
     }
     return panel;
   }
@@ -2753,6 +2780,7 @@
     var y = keepScroll ? window.scrollY : 0;
 
     LINKS.forEach(function (n) { if (n) ui.parking.appendChild(n); });
+    parkRelayLinks();
 
     var viewer = state.viewer;
     var allPlans = viewer ? state.shared.slice() : state.plans.slice();
@@ -2839,11 +2867,42 @@
       if (target) target.focus();
       focusSubFor = "";
     }
+    mountRelayLinks();
     renderFoot();
     if (keepScroll) window.scrollTo(0, y);
   }
 
   function renderKeepScroll() { render({ keepScroll: true }); }
+
+  /* 받은 기획안 카드의 ‘📨 만든 사람에게 의견 보내기’ — 고정 <a> 를 카드 자리로 옮겨 단다. */
+  function parkRelayLinks() {
+    var park = $("staticParking");
+    if (!park) return;
+    var moved = document.querySelectorAll(".cmt-relay-slot a.cmt-relay-static");
+    for (var i = 0; i < moved.length; i++) {
+      moved[i].removeAttribute("data-id");
+      park.appendChild(moved[i]);
+    }
+  }
+  function bankRelayLink() {
+    var park = $("staticParking");
+    if (!park) return null;
+    var links = park.getElementsByTagName("a");
+    for (var i = 0; i < links.length; i++) {
+      if ((links[i].className || "").indexOf("cmt-relay-static") >= 0) return links[i];
+    }
+    return null;
+  }
+  function mountRelayLinks() {
+    var slots = document.querySelectorAll(".cmt-relay-slot");
+    for (var i = 0; i < slots.length; i++) {
+      if (slots[i].getElementsByTagName("a").length) continue;
+      var a = bankRelayLink();
+      if (!a) continue;
+      a.setAttribute("data-id", slots[i].getAttribute("data-id") || "");
+      slots[i].appendChild(a);
+    }
+  }
 
   /* 화면 아래쪽 기획안을 열었을 때 제목이 화면 위로 올라오도록 살짝 맞춰 준다 */
   function revealOpenedCard(id) {
@@ -2860,6 +2919,7 @@
   }
 
   /* ---------------- 하단 개발자 목록 ---------------- */
+  var SELF_APP_ID = "mini-app-plan-studio";
   var DEV_LABEL_MAX = 40;
   var DEV_URL_MAX = 300;
 
@@ -2870,21 +2930,37 @@
     var list = (state.footerLinks && state.footerLinks.length) ? state.footerLinks : DEV_APPS_DEFAULT;
     return list || [];
   }
-  function renderFoot() {
+  // 하단 목록 자체는 index.html 의 @footbar-apps 블록에 정적으로 써 있다.
+  // (미니앱 화면은 파일에 적힌 <a href> 만 눌리므로, 스크립트로 그리면 눌러도 열리지 않는다)
+  // 그래서 renderFoot 은 목록을 그리지 않고 '보일지'만 정한다 —
+  //  · 지금 열려 있는 이 앱(자기 자신)은 숨긴다.
+  //  · 만든 사람이 ⚙️ 에서 뺀 항목은 숨긴다(저장한 목록에 없는 id).
+  function footAppLinks() {
     var box = $("footLinks");
-    if (!box) return;
-    var list = devAppsNow(), html = "";
-    for (var i = 0; i < list.length; i++) {
-      var item = list[i] || {};
-      if (!item.url || !devUrlOk(item.url)) continue;
-      html += '<a class="foot-link" href="' + esc(item.url) + '" target="_blank" rel="noopener"' +
-        ' title="' + esc(item.url) + '">' + esc(item.label || item.url) + '</a>';
+    if (!box) return [];
+    return box.querySelectorAll("a.foot-app");
+  }
+  function renderFoot() {
+    var links = footAppLinks();
+    var saved = (state.footerLinks && state.footerLinks.length) ? state.footerLinks : null;
+    var keep = null;
+    if (saved) {
+      keep = {};
+      for (var i = 0; i < saved.length; i++) {
+        if (saved[i] && saved[i].id) keep[String(saved[i].id)] = 1;
+      }
     }
-    if (!html) html = '<span class="foot-link" style="opacity:.6">하단 목록이 비어 있어요</span>';
-    box.innerHTML = html;
+    for (var j = 0; j < links.length; j++) {
+      var a = links[j], id = a.getAttribute("data-app-id") || "";
+      var hide = (id === SELF_APP_ID) || !!(keep && !keep[id]);
+      a.style.display = hide ? "none" : "";
+    }
     var edit = $("footEditBtn");
     if (edit) edit.hidden = !(state.isOwner && !state.viewer);
   }
+
+  // 데이터를 받기 전 첫 화면에서도 자기 앱은 바로 숨긴다 (목록이 어색하지 않게).
+  (function () { try { renderFoot(); } catch (e) { /* 목록이 없으면 그냥 둔다 */ } })();
 
   var footBusy = false;
   function setFootStatus(msg, kind) {
@@ -2893,19 +2969,20 @@
     node.textContent = msg || "";
     node.className = "foot-status" + (kind ? " " + kind : "");
   }
+  // ⚙️ 편집은 '이 앱 하단에 무엇을 보여 줄지'만 고른다. 목록 자체(이름·주소)는
+  // 공용 목록(mini-apps/_shared/dev_app_list.json) 한 곳에서 관리하고, 파일에 정적으로 박힌다.
   function fillFootRows(list) {
     var box = $("footRows");
     if (!box) return;
-    var items = (list || []).slice(0, 6);
+    var items = (list || []).slice(0, 8);
     if (!items.length) items = [{}];
     var html = "";
     for (var i = 0; i < items.length; i++) {
-      html += '<div class="foot-row">' +
+      var it = items[i] || {};
+      html += '<div class="foot-row" data-id="' + esc(it.id || "") + '" data-url="' + esc(it.url || "") + '">' +
         '<div class="foot-row-top"><span class="num">' + (i + 1) + '</span>' +
-        '<span class="hint">이름과 주소</span>' +
+        '<span class="foot-row-name">' + esc(it.label || "이름 없음") + '</span>' +
         '<button class="mini-btn rm" type="button" data-act="footrm">빼기</button></div>' +
-        '<input type="text" class="fl-label" maxlength="' + DEV_LABEL_MAX + '" value="' + esc(items[i].label || "") + '" placeholder="예) 🎮 용호유희">' +
-        '<input type="text" class="fl-url" maxlength="' + DEV_URL_MAX + '" value="' + esc(items[i].url || "") + '" placeholder="https://… 또는 pickle://mini-app?id=…">' +
         '</div>';
     }
     box.innerHTML = html;
@@ -2913,10 +2990,12 @@
   function collectFootRows() {
     var rows = document.querySelectorAll("#footRows .foot-row"), out = [];
     for (var i = 0; i < rows.length; i++) {
-      var label = (rows[i].querySelector(".fl-label").value || "").trim();
-      var url = (rows[i].querySelector(".fl-url").value || "").trim();
-      if (!label && !url) continue;
-      out.push({ label: label, url: url });
+      var id = rows[i].getAttribute("data-id") || "";
+      var url = rows[i].getAttribute("data-url") || "";
+      var nameEl = rows[i].querySelector(".foot-row-name");
+      var label = nameEl ? (nameEl.textContent || "").trim() : "";
+      if (!label || !url) continue;
+      out.push({ id: id, label: label, url: url });
     }
     return out;
   }
@@ -2992,7 +3071,8 @@
       a.setAttribute("href", bundleUrl);
       a.setAttribute("download", BUNDLE_FILE);
     } else {
-      a.setAttribute("href", "#");
+      // 내려받을 수 없을 때는 href 를 비워 둔다(# 으로 두면 눌렀을 때 화면이 튄다).
+      a.removeAttribute("href");
     }
     a.setAttribute("aria-disabled", state.viewer ? "true" : "false");
   }
@@ -3014,7 +3094,8 @@
     if ($("buildVerChip")) $("buildVerChip").textContent = "v" + VERSION;
     if ($("buildHeroVer")) $("buildHeroVer").textContent = "v" + VERSION;
     var promptLink = $("buildPromptLink");
-    if (promptLink) promptLink.setAttribute("href", buildPromptHref());
+    // 주의: #buildPromptLink 의 href 는 index.html 에 직접 쓴 고정 prompt: 링크 그대로 둔다.
+    // 스크립트로 href 를 바꾸면 Pickle 앱에서 그 링크가 열리지 않는다.
     var send = $("buildSendWrap");
     if (send) send.hidden = !!state.viewer;
     var note = $("buildViewerNote");
@@ -3341,6 +3422,30 @@
     return null;
   }
 
+  // 고정 prompt: 링크를 누르면 '어느 기획안인지'만 localStorage 에 적어 둔다.
+  // (문장은 파일에 고정되어 있고, 피클이 이 값을 mini-app state get 으로 읽어 처리한다)
+  function savePromptPlan(key, plan) {
+    if (!key || !plan) return;
+    try {
+      localStorage.setItem(key, JSON.stringify({
+        id: plan.id, title: plan.title || "", code: plan.share_code || "",
+        at: Math.round(Date.now() / 1000)
+      }));
+    } catch (e) { /* ignore */ }
+  }
+  document.addEventListener("click", function (ev) {
+    var el = ev.target;
+    while (el && el !== document.body && !(el.getAttribute && (el.getAttribute("data-act") || el.id === "shareSendLink"))) {
+      el = el.parentElement;
+    }
+    if (!el || el === document.body) return;
+    if (el.id === "shareSendLink") { savePromptPlan("ps_share_plan", sharePlanId ? planById(sharePlanId) : null); return; }
+    if (el.getAttribute("data-act") === "relay") {
+      var id = el.getAttribute("data-id");
+      savePromptPlan("ps_relay_plan", id ? planById(id) : (activePlanId ? planById(activePlanId) : null));
+    }
+  });
+
   function openShare(plan) {
     if (!plan || !plan.editable || state.viewer) return;
     closeBuild();
@@ -3355,12 +3460,9 @@
     setShareStatus("", "");
     var sub = $("shareSub");
     if (sub) sub.textContent = "‘" + (plan.title || "기획안") + "’ · 이 코드는 이 기획안만 가리켜요. 내 다른 기획안은 보이지 않아요.";
+    // href 는 index.html 에 적어 둔 고정 prompt: 링크를 그대로 쓴다(스크립트로 바꾸면 안 열린다).
     var send = $("shareSendLink");
-    if (send) {
-      send.setAttribute("href", promptHref(plan,
-        "기획안 정리소에서 '{title}' 기획안(공유 코드 {code})을 내 피클 연락처로 보내 줘."));
-      send.hidden = !plan.share_code;
-    }
+    if (send) send.hidden = !plan.share_code;
     $("shareOff").hidden = false;
     $("shareModal").classList.add("open");
     if (!plan.share_code) {
@@ -3404,11 +3506,7 @@
     var plan = planId ? planById(planId) : null;
     if (plan) {
       var send = $("shareSendLink");
-      if (send) {
-        send.setAttribute("href", promptHref(plan,
-          "기획안 정리소에서 '{title}' 기획안(공유 코드 {code})을 내 피클 연락처로 보내 줘."));
-        send.hidden = !plan.share_code;
-      }
+      if (send) send.hidden = !plan.share_code;
     }
     renderKeepScroll();
   }
@@ -3636,13 +3734,6 @@
   $("footEditBtn").addEventListener("click", openFoot);
   $("footCancel").addEventListener("click", closeFoot);
   $("footBack").addEventListener("click", closeFoot);
-  $("footAddRow").addEventListener("click", function () {
-    var rows = document.querySelectorAll("#footRows .foot-row");
-    if (rows.length >= 6) { setFootStatus("하단 목록은 6개까지 넣을 수 있어요.", "error"); return; }
-    var list = collectFootRows();
-    list.push({ label: "", url: "" });
-    fillFootRows(list);
-  });
   $("footRows").addEventListener("click", function (ev) {
     var btn = ev.target.closest ? ev.target.closest('[data-act="footrm"]') : null;
     if (!btn) return;
@@ -3653,8 +3744,9 @@
     Array.prototype.forEach.call(document.querySelectorAll("#footRows .foot-row"), function (r) {
       if (r === row) return;
       keep.push({
-        label: (r.querySelector(".fl-label").value || ""),
-        url: (r.querySelector(".fl-url").value || "")
+        id: r.getAttribute("data-id") || "",
+        label: (r.querySelector(".foot-row-name") ? r.querySelector(".foot-row-name").textContent : "") || "",
+        url: r.getAttribute("data-url") || ""
       });
     });
     fillFootRows(keep.length ? keep : [{}]);
@@ -3666,7 +3758,7 @@
     for (var i = 0; i < list.length; i++) {
       if (!list[i].label) { setFootStatus((i + 1) + "번째 이름이 비어 있어요.", "error"); return; }
       if (!devUrlOk(list[i].url)) {
-        setFootStatus((i + 1) + "번째 주소는 https:// 또는 pickle://mini-app?id=… 여야 해요.", "error");
+        setFootStatus((i + 1) + "번째 주소가 올바르지 않아요. ‘기본값으로’를 눌러 되돌려 주세요.", "error");
         return;
       }
     }
