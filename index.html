@@ -13,7 +13,7 @@
 <div class="topbar" id="topbar">
 <span class="tb-title" id="tbTitle">📝 기획안 정리소</span>
 <button class="tb-ver" type="button" id="verChip" title="공지 · 업데이트 내역">v2026.12.14-r9</button>
-<span class="tb-users" id="usersBadge" hidden>👥 사용자 1명</span>
+<span class="tb-users" id="usersBadge" hidden>1명</span>
 <button class="tb-btn" type="button" id="noticeBtn" title="공지 · 업데이트 내역" aria-label="공지 · 업데이트 내역">📢</button>
 <button class="tb-btn" type="button" id="importBtn" title="공유 코드로 받기" aria-label="공유 코드로 받기">📥</button>
 <button class="tb-btn build" type="button" id="buildBtn" title="📲 앱 설치 · 내 피클에 이 앱 설치하기">
@@ -567,10 +567,8 @@ el.textContent = "";
 el.removeAttribute("title");
 return;
 }
-var others = parseInt(st.member_users, 10) || 0;
-el.textContent = "👥 사용자 " + total + "명";
-el.title = "이 기획안 정리소를 본인 포함 " + total + "명이 쓰고 있어요" +
-(others > 0 ? " (나 말고 " + others + "명)" : "");
+el.textContent = total + "명";
+el.title = "본인 포함 " + total + "명";
 el.hidden = false;
 }
 function handleErr(err, what) {
