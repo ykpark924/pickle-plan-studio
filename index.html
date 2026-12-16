@@ -64,6 +64,7 @@
 </div>
 <div id="staticParking" style="display:none;">
 <a class="btn green" id="barReviewLink" href="prompt:기획안 정리소에서 선택한 기획안의 구현 검토를 진행해 주세요.">구현 검토</a>
+<a class="btn green" id="barReviewActLink" href="prompt:기획안 정리소에서 선택한 기획안의 구현 검토를 진행해 주세요.">구현 검토</a>
 <a class="btn ghost" id="barImplLink" href="prompt:기획안 정리소에서 선택한 기획안의 구현 방식을 정리해 주세요.">구현 정리</a>
 <a class="btn primary" id="barRevPlanLink" href="prompt:기획안 정리소에서 선택한 기획안의 추가 수정 사항에 대한 구현 계획을 정리해 주세요.">구현 계획 요청</a>
 <a class="btn" id="barRevLink" href="prompt:기획안 정리소에서 선택한 기획안의 서브 기획 및 추가 수정 사항을 반영해 주세요.">수정 반영</a>
@@ -385,6 +386,7 @@ parking: $("staticParking"),
 viewerBar: $("viewerBar"),
 usersBadge: $("usersBadge"),
 linkReview: $("barReviewLink"),
+linkReviewAct: $("barReviewActLink"),
 linkImpl: $("barImplLink"),
 linkPlan: $("barRevPlanLink"),
 linkRev: $("barRevLink"),
@@ -393,7 +395,7 @@ linkSharedBuild: $("barSharedBuildLink"),
 linkShareSend: $("barShareSendLink"),
 toast: $("toast")
 };
-var LINKS = [ui.linkReview, ui.linkImpl, ui.linkPlan, ui.linkRev, ui.linkBuild, ui.linkSharedBuild, ui.linkShareSend];
+var LINKS = [ui.linkReview, ui.linkReviewAct, ui.linkImpl, ui.linkPlan, ui.linkRev, ui.linkBuild, ui.linkSharedBuild, ui.linkShareSend];
 var state = {
 plans: [],
 comments: {},
@@ -1203,6 +1205,10 @@ toast("기획안을 지웠어요.");
 aLeft.appendChild(delBtn);
 }
 var aRight = el("div", "actions-right");
+if (st === "review" && !state.viewer) {
+ui.linkReviewAct.title = "구현 검토를 진행해요";
+aRight.appendChild(ui.linkReviewAct);
+}
 var wantsSharedBuild = !state.viewer &&
 (plan.visibility === "shared" || !!plan.received || !state.isOwner);
 if (wantsSharedBuild) {
